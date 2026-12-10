@@ -88,7 +88,7 @@ export function ensureUiStyles() {
 
 // Over white pages a light glass has nothing to show its edge against, so it gets the hairline
 // system glass has there. It sits in ::after because the glass layer paints over inset shadows.
-css(`.glass-ui[data-glass-tone=light]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.09), 0 0.5px 2px rgba(0, 0, 0, 0.05); pointer-events: none; }`);
+css(`.glass-ui[data-glass-tone=light]:not(.glass-container)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.09), 0 0.5px 2px rgba(0, 0, 0, 0.05); pointer-events: none; }`);
 
 css(`.glass-ui { box-sizing: border-box; font-family: inherit; color: var(--glass-fg, inherit); -webkit-font-smoothing: antialiased; }
 .glass-ui *, .glass-ui *::before, .glass-ui *::after { box-sizing: border-box; }
