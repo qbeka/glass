@@ -1,9 +1,27 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { retone, type GlassParams, type MaterialName } from '@qbeka/glass';
-import { Badge, Button, Card, Dialog, GlassProvider, Input, Menu, NavBar, Segmented, Select, Sheet, Slider, Switch, Tabs, Toast, Tooltip, Glass } from '@qbeka/glass/ui';
+import { Alert, Badge, Button, Card, Dialog, GlassProvider, Input, Menu, NavBar, SearchField, Segmented, Select, Sheet, Slider, Switch, TabBar, Tabs, Toast, Toolbar, ToolbarButton, ToolbarSeparator, Tooltip, Glass } from '@qbeka/glass/ui';
+import { materialNames } from '@qbeka/glass';
 import { backgrounds, paintBackground } from '../shared/backgrounds';
 import { changed, INSTALL, jsxProps } from './code';
 import { store, useScene } from './state';
+
+const ICONS: Record<string, string> = {
+  back: '<path d="M10 3 5 8l5 5" />',
+  plus: '<path d="M8 3v10M3 8h10" />',
+  share: '<path d="M8 2v8M5 5l3-3 3 3M4 8v5h8V8" />',
+  heart: '<path d="M8 13.5S2.5 10 2.5 6.2A2.7 2.7 0 0 1 8 4.8a2.7 2.7 0 0 1 5.5 1.4C13.5 10 8 13.5 8 13.5Z" />',
+  trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" />',
+  mic: '<rect x="6" y="2" width="4" height="7.5" rx="2" /><path d="M3.8 8a4.2 4.2 0 0 0 8.4 0M8 12.2V14" />',
+  home: '<path d="M2.5 7.5 8 3l5.5 4.5V13h-3.5V9.5h-4V13H2.5Z" />',
+  grid: '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="9" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="2.5" y="9" width="4.5" height="4.5" rx="1" /><rect x="9" y="9" width="4.5" height="4.5" rx="1" />',
+  search: '<circle cx="7" cy="7" r="4.6" /><path d="m10.5 10.5 3.2 3.2" />',
+  user: '<circle cx="8" cy="5.5" r="2.7" /><path d="M2.8 13.5a5.2 5.2 0 0 1 10.4 0" />',
+};
+const svgSrc = (name: string) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+function Icon({ name }: { name: string }) {
+  return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICONS[name] }} />;
+}
 
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'center' } as const;
 const ROW_SRC = "{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'center' }";
@@ -14,6 +32,18 @@ const SEARCH_SRC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" 
 const PLUS_SRC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
   <path d="M8 3v10M3 8h10" />
 </svg>`;
+
+function AlertDemo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open alert</Button>
+      <Alert open={open} onOpenChange={setOpen} title="Turn on notifications" footer={<><Button kind="primary" onClick={() => setOpen(false)}>Allow</Button><Button onClick={() => setOpen(false)}>Not now</Button></>}>
+        Hear when a friend shares a board with you
+      </Alert>
+    </>
+  );
+}
 
 function Modal({ sheet }: { sheet?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -107,6 +137,12 @@ const entries: Entry[] = [
           </svg>
           New project
         </Button>
+        <Button icon aria-label="Back">
+          <Icon name="back" />
+        </Button>
+        <Button icon size="lg" aria-label="Add">
+          <Icon name="plus" />
+        </Button>
       </div>
     ),
     src: `<div style={${ROW_SRC}}>
@@ -117,6 +153,12 @@ const entries: Entry[] = [
   <Button size="lg">
     ${PLUS_SRC.replace(/\n/g, '\n    ')}
     New project
+  </Button>
+  <Button icon aria-label="Back">
+    ${svgSrc('back')}
+  </Button>
+  <Button icon size="lg" aria-label="Add">
+    ${svgSrc('plus')}
   </Button>
 </div>`,
   },
@@ -315,6 +357,79 @@ const entries: Entry[] = [
   </Toast>
 </>`,
   },
+  {
+    name: 'Tab bar',
+    fn: 'Tabs',
+    wide: true,
+    imports: ['TabBar'],
+    live: () => (
+      <TabBar
+        aria-label="Sections"
+        items={[
+          { value: 'home', label: 'Home', icon: <Icon name="home" /> },
+          { value: 'browse', label: 'Browse', icon: <Icon name="grid" /> },
+          { value: 'search', label: 'Search', icon: <Icon name="search" /> },
+          { value: 'profile', label: 'Profile', icon: <Icon name="user" /> },
+        ]}
+      />
+    ),
+    src: `<TabBar
+  aria-label="Sections"
+  items={[
+    { value: 'home', label: 'Home', icon: ${svgSrc('home')} },
+    { value: 'browse', label: 'Browse', icon: ${svgSrc('grid')} },
+    { value: 'search', label: 'Search', icon: ${svgSrc('search')} },
+    { value: 'profile', label: 'Profile', icon: ${svgSrc('user')} },
+  ]}
+/>`,
+  },
+  {
+    name: 'Toolbar',
+    fn: 'Actions',
+    imports: ['Toolbar', 'ToolbarButton', 'ToolbarSeparator'],
+    live: () => (
+      <Toolbar aria-label="Photo">
+        <ToolbarButton aria-label="Share"><Icon name="share" /></ToolbarButton>
+        <ToolbarButton aria-label="Favourite"><Icon name="heart" /></ToolbarButton>
+        <ToolbarSeparator />
+        <ToolbarButton aria-label="Delete"><Icon name="trash" /></ToolbarButton>
+      </Toolbar>
+    ),
+    src: `<Toolbar aria-label="Photo">
+  <ToolbarButton aria-label="Share">${svgSrc('share')}</ToolbarButton>
+  <ToolbarButton aria-label="Favourite">${svgSrc('heart')}</ToolbarButton>
+  <ToolbarSeparator />
+  <ToolbarButton aria-label="Delete">${svgSrc('trash')}</ToolbarButton>
+</Toolbar>`,
+  },
+  {
+    name: 'Search',
+    fn: 'Find',
+    imports: ['SearchField', 'Button'],
+    live: () => (
+      <div style={ROW}>
+        <Button icon aria-label="Add"><Icon name="plus" /></Button>
+        <SearchField placeholder="Search" aria-label="Search" style={{ width: 220 }} trailing={<Icon name="mic" />} />
+      </div>
+    ),
+    src: `<div style={${ROW_SRC}}>
+  <Button icon aria-label="Add">${svgSrc('plus')}</Button>
+  <SearchField placeholder="Search" aria-label="Search" style={{ width: 220 }} trailing={${svgSrc('mic')}} />
+</div>`,
+  },
+  {
+    name: 'Alert',
+    fn: 'Notifications',
+    state: true,
+    imports: ['Alert', 'Button'],
+    live: () => <AlertDemo />,
+    src: `<>
+  <Button onClick={() => setOpen(true)}>Open alert</Button>
+  <Alert open={open} onOpenChange={setOpen} title="Turn on notifications" footer={<><Button kind="primary" onClick={() => setOpen(false)}>Allow</Button><Button onClick={() => setOpen(false)}>Not now</Button></>}>
+    Hear when a friend shares a board with you
+  </Alert>
+</>`,
+  },
 ];
 
 export const galleryNames = entries.map((e) => e.name);
@@ -404,6 +519,13 @@ export function Gallery() {
   };
   return (
     <div className="gallery" style={{ ['--bg' as string]: bg ? `url(${bg})` : 'none' }}>
+      <div className="gallery-materials" role="radiogroup" aria-label="Glass">
+        {materialNames.map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={m === material} onClick={() => store.set({ kit: { material: m, params: {} } })}>
+            {m}
+          </button>
+        ))}
+      </div>
       <GlassProvider material={material} {...glass}>
         {entries.map((e) => (
           <figure key={e.name} className={`cell${e.wide ? ' wide' : ''}`} data-cell={e.name}>

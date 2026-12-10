@@ -303,6 +303,10 @@
 /* Components gallery: every kit component live over the chosen background */
 .center.components { overflow-y: auto; overscroll-behavior: contain; }
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-flow: dense; gap: 12px; padding: 16px; }
+.gallery-materials { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.gallery-materials button { height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; cursor: pointer; transition: background-color 120ms, color 120ms; }
+.gallery-materials button:hover { color: var(--ink); background: var(--soft); }
+.gallery-materials button[aria-checked=true] { color: #fff; background: var(--ink); }
 .cell { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cell.wide { grid-column: span 2; }
 .cell-stage {
@@ -315,7 +319,7 @@
   background: #fff var(--bg) center / cover no-repeat fixed;
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.cell-stage[data-top] { place-items: start center; padding-top: 28px; }
+.cell-stage[data-top] { place-items: start center; padding-top: 16px; }
 .cell figcaption { display: flex; align-items: center; justify-content: space-between; font-size: 13px; padding: 0 2px; }
 .cell-copy { height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: var(--soft); color: var(--ink-2); font-size: 12px; cursor: pointer; transition: color 120ms, background-color 120ms; }
 .cell-copy:hover { color: var(--ink); background: var(--line); }
