@@ -2,7 +2,7 @@ import { materials, resolveParams, type GlassParams, type MaterialName } from '.
 import { bezelFor, sharedRenderer, hasWebGL2, type GlassLayer } from '../gl/renderer';
 import { shapeOutline } from '../core/dispmap';
 import { generateShard } from '../core/shard';
-import { viewBoxOf, type ShapeSpec } from '../core/sdf';
+import { sdShape, smin as sminD, viewBoxOf, type ShapeSpec } from '../core/sdf';
 import { pickRenderer, type RendererKind } from './support';
 import { Elastic, prefersReducedMotion } from './motion';
 
@@ -28,11 +28,27 @@ export interface GlassOptions extends GlassParams {
   followPointer?: boolean;
   /** Called after each drag move with the element's offset. */
   onMove?: (x: number, y: number) => void;
+  /**
+   * Several pieces of glass drawn as one, in element px from its top-left corner. Pieces closer
+   * than `merge` px melt together like liquid. GlassContainer fills this from its children.
+   */
+  shapes?: GlassPiece[];
+  /** How far apart pieces start to merge, in px. Default 28. */
+  merge?: number;
+}
+
+export interface GlassPiece {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  shape?: 'rect' | 'pill' | 'circle';
+  radius?: number;
 }
 
 /** Every key createGlass reads. The React component sends the rest to the DOM element. */
 export const GLASS_OPTION_KEYS = [
-  'material', 'variant', 'shape', 'radius', 'renderer', 'source', 'interactive', 'draggable', 'followPointer', 'onMove',
+  'material', 'variant', 'shape', 'radius', 'renderer', 'source', 'interactive', 'draggable', 'followPointer', 'onMove', 'shapes', 'merge',
   'tint', 'tintAmount', 'frost', 'refraction', 'depth', 'dispersion', 'rim', 'specks', 'light', 'zoom', 'saturation', 'shadow', 'scale', 'seed', 'tone',
 ] as const satisfies readonly (keyof GlassOptions)[];
 
@@ -128,6 +144,10 @@ function tick(t: number) {
   else lastT = 0;
 }
 
+function pieceSpec(q: GlassPiece): ShapeSpec {
+  return q.shape === 'circle' ? { kind: 'circle' } : q.shape === 'rect' ? { kind: 'rect', radius: q.radius ?? 12, smooth: 2 } : { kind: 'pill' };
+}
+
 /** Mean relative luminance of the part of an <img> (object-fit: cover, centred) under rect. */
 /** Elements painted under `el` that overlap `r`, for when it is off screen: overlapping images
  * earlier in the document (topmost first), then its ancestors. */
@@ -199,6 +219,7 @@ class GlassInstance implements GlassHandle {
    *  the filtered rectangle unclipped (square plates behind tab bars), and a clip-path on a
    *  wrapper makes it a backdrop root, so the child sees nothing. */
   private clipCss = '';
+  private piecesUrl = '';
   private tintEl: HTMLDivElement | null = null;
   /** Evens out legibility where the glass spans light and dark content. */
   private scrimEl: HTMLDivElement | null = null;
@@ -276,6 +297,40 @@ class GlassInstance implements GlassHandle {
     return this.opts.material ?? 'liquid';
   }
 
+  private pieces(): GlassPiece[] | null {
+    const p = this.opts.shapes;
+    return p && p.length ? p : null;
+  }
+
+  /** Coverage of the merged pieces, from the same smooth-union SDF the shader uses. */
+  private piecesMask(W: number, H: number, BM: number): string {
+    const ps = this.pieces()!;
+    const k = this.opts.merge ?? 28;
+    const S = 2;
+    const cw = Math.max(1, Math.round(W * S));
+    const ch = Math.max(1, Math.round(H * S));
+    const c = document.createElement('canvas');
+    c.width = cw;
+    c.height = ch;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(cw, ch);
+    const specs = ps.map((q) => ({ q, spec: pieceSpec(q), cx: q.x + q.width / 2, cy: q.y + q.height / 2 }));
+    for (let j = 0; j < ch; j++) {
+      const y = (j + 0.5) / S - BM;
+      for (let i = 0; i < cw; i++) {
+        const x = (i + 0.5) / S - BM;
+        let d = Infinity;
+        for (const t of specs) d = sminD(d, sdShape(x - t.cx, y - t.cy, t.q.width / 2, t.q.height / 2, t.spec), k);
+        const a = Math.max(0, Math.min(1, 0.5 - d * S));
+        const o = (j * cw + i) * 4;
+        img.data[o] = img.data[o + 1] = img.data[o + 2] = 255;
+        img.data[o + 3] = Math.round(a * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL('image/png');
+  }
+
   private shapeSpec(): ShapeSpec {
     const s = this.opts.shape ?? 'rect';
     if (typeof s === 'object') return s;
@@ -298,7 +353,10 @@ class GlassInstance implements GlassHandle {
     return {
       material: this.material,
       params: this.opts,
-      shapes: [{ x: cx, y: cy, width: this.w, height: this.h, shape: this.shapeSpec() }],
+      shapes: this.pieces()
+        ? this.pieces()!.map((q) => ({ x: cx - this.w / 2 + q.x + q.width / 2, y: cy - this.h / 2 + q.y + q.height / 2, width: q.width, height: q.height, shape: pieceSpec(q) }))
+        : [{ x: cx, y: cy, width: this.w, height: this.h, shape: this.shapeSpec() }],
+      merge: this.opts.merge,
       lightDir: pointerDir ?? undefined,
     };
   }
@@ -450,7 +508,12 @@ class GlassInstance implements GlassHandle {
       box.style.width = `${this.w + 2 * BM}px`;
       box.style.height = `${this.h + 2 * BM}px`;
     }
-    if (spec.kind === 'path' && spec.path) {
+    this.piecesUrl = '';
+    if (this.pieces()) {
+      // Merged pieces have no simple outline: clip with their coverage as a mask image instead
+      this.piecesUrl = this.piecesMask(this.w + 2 * BM, this.h + 2 * BM, BM);
+      this.clipCss = '';
+    } else if (spec.kind === 'path' && spec.path) {
       // Clip to the path itself, mapped from its viewBox onto the element box like the shader does
       const [vx, vy, vw, vh] = viewBoxOf(spec, this.w, this.h);
       if (!this.clipEl) {
@@ -484,6 +547,11 @@ class GlassInstance implements GlassHandle {
 
     // The css renderer has no filter to clip in, so it keeps the CSS clip; svg masks in-filter
     this.backdrop.style.clipPath = this.renderer === 'css' ? this.clipCss : '';
+    for (const box of [this.renderer === 'css' ? this.backdrop : null, this.tintEl, this.scrimEl]) {
+      if (!box) continue;
+      box.style.maskImage = this.piecesUrl ? `url(${this.piecesUrl})` : '';
+      box.style.maskSize = '100% 100%';
+    }
     if (this.renderer === 'css') {
       const bf = `blur(${P.frost}px) saturate(${P.saturation})`;
       this.backdrop.style.backdropFilter = bf;
@@ -537,7 +605,7 @@ class GlassInstance implements GlassHandle {
            <feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1" result="refr"/>`
         : disp('blur', dispScale, 'refr');
     const bright = def.look.brightness;
-    const maskUrl = this.shapeMask(spec, W, H, BM);
+    const maskUrl = this.piecesUrl || this.shapeMask(spec, W, H, BM);
     const html = `<filter id="${this.filterId}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
       <feImage href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>
       ${hasZoom ? `<feImage href="${bezelUrl}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="bmap"/>` : ''}
