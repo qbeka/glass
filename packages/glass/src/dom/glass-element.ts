@@ -200,6 +200,10 @@ class GlassInstance implements GlassHandle {
    *  wrapper makes it a backdrop root, so the child sees nothing. */
   private clipCss = '';
   private tintEl: HTMLDivElement | null = null;
+  /** Evens out legibility where the glass spans light and dark content. */
+  private scrimEl: HTMLDivElement | null = null;
+  private bm = 0;
+  private lumas: number[] = [];
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private filter: SVGFilterElement | null = null;
@@ -241,6 +245,9 @@ class GlassInstance implements GlassHandle {
       this.tintEl = document.createElement('div');
       this.tintEl.style.cssText = 'position:absolute;inset:0;mix-blend-mode:multiply;display:none;';
       this.layerBox.appendChild(this.tintEl);
+      this.scrimEl = document.createElement('div');
+      this.scrimEl.style.cssText = 'position:absolute;inset:0;';
+      this.layerBox.appendChild(this.scrimEl);
     }
     this.canvas = document.createElement('canvas');
     this.canvas.style.cssText = 'position:absolute;';
@@ -342,9 +349,27 @@ class GlassInstance implements GlassHandle {
 
   private sampleTone(): number {
     const P = resolveParams(this.material, this.opts);
+    this.lumas = [];
     if (P.tone === 'light') return 0;
     if (P.tone === 'dark') return 1;
     const r = this.el.getBoundingClientRect();
+    const L = this.lumaUnder(r);
+    if (L === null) return this.tone ?? 0;
+    // Strips along the long side: the scrim evens out the parts the overall tone does not suit
+    const across = r.width >= r.height;
+    const len = across ? r.width : r.height;
+    const n = Math.max(1, Math.min(8, Math.round(len / 56)));
+    if (n > 1 && this.renderer !== 'webgl') {
+      for (let i = 0; i < n; i++) {
+        const sub = across ? new DOMRect(r.left + (r.width * i) / n, r.top, r.width / n, r.height) : new DOMRect(r.left, r.top + (r.height * i) / n, r.width, r.height / n);
+        this.lumas.push(this.lumaUnder(sub) ?? L);
+      }
+    }
+    return L < 0.18 ? 1 : 0;
+  }
+
+  /** Mean luminance of what is painted under rect, or null while an image is still loading. */
+  private lumaUnder(r: DOMRect): number | null {
     const x = r.left + r.width / 2;
     const y = r.top + r.height / 2;
     // In view, hit-test what is under the centre. Off screen (hit-testing returns nothing), take
@@ -359,26 +384,53 @@ class GlassInstance implements GlassHandle {
         if (!node.complete) {
           // Not decoded yet: sample again once it is, rather than reading the page behind it
           node.addEventListener('load', resample, { once: true });
-          return this.tone ?? 0;
+          return null;
         }
         const Li = imageLumaUnder(node, node.getBoundingClientRect(), getComputedStyle(node).objectFit, r);
-        if (Li !== null) return Li < 0.18 ? 1 : 0;
+        if (Li !== null) return Li;
       }
       const cs = getComputedStyle(node);
       const url = /url\(["']?([^"')]+)["']?\)/.exec(cs.backgroundImage)?.[1];
       if (url) {
         const img = bgImage(url, resample);
-        if (!img.complete) return this.tone ?? 0;
+        if (!img.complete) return null;
         const fit = cs.backgroundSize === 'contain' ? 'contain' : cs.backgroundSize === 'cover' ? 'cover' : 'fill';
         // A fixed background is laid out against the viewport, not the element
         const box = cs.backgroundAttachment.split(',')[0].trim() === 'fixed' ? new DOMRect(0, 0, innerWidth, innerHeight) : node.getBoundingClientRect();
         const Li = imageLumaUnder(img, box, fit, r);
-        if (Li !== null) return Li < 0.18 ? 1 : 0;
+        if (Li !== null) return Li;
       }
-      const L = luminanceOfColor(cs.backgroundColor);
-      if (L !== null) return L < 0.18 ? 1 : 0;
+      const Lc = luminanceOfColor(cs.backgroundColor);
+      if (Lc !== null) return Lc;
     }
-    return 0;
+    return 1;
+  }
+
+  /**
+   * Text on the glass is one colour, but what is behind can be bright at one end and dark at the
+   * other. Where a strip is too bright for white text (or too dark for dark text) a soft scrim
+   * darkens (or lightens) just that strip, the way system glass keeps labels legible.
+   */
+  private paintScrim() {
+    const el = this.scrimEl;
+    if (!el) return;
+    const n = this.lumas.length;
+    if (n < 2) {
+      el.style.background = '';
+      return;
+    }
+    const dark = (this.tone ?? 0) > 0.5;
+    const alpha = (L: number) => (dark ? Math.min(0.5, Math.max(0, 1 - 0.3 / Math.max(L, 1e-3))) : Math.min(0.55, Math.max(0, (0.42 - L) / (1 - L))));
+    const as = this.lumas.map(alpha);
+    if (Math.max(...as) < 0.03) {
+      el.style.background = '';
+      return;
+    }
+    const across = this.w >= this.h;
+    const len = across ? this.w : this.h;
+    const rgb = dark ? '0, 0, 0' : '255, 255, 255';
+    const stops = as.map((a, i) => `rgba(${rgb}, ${a.toFixed(3)}) ${(this.bm + ((i + 0.5) * len) / n).toFixed(1)}px`);
+    el.style.background = `linear-gradient(${across ? '90deg' : '180deg'}, ${stops.join(', ')})`;
   }
 
   private bakeMaps() {
@@ -390,7 +442,8 @@ class GlassInstance implements GlassHandle {
     // Liquid samples outward into its surroundings, so the backdrop extends past the element
     // by BM and the clip cuts it back to the shape.
     const BM = this.renderer === 'svg' && this.material === 'liquid' ? Math.ceil(bezelFor(this.layer(0, 0), P.depth) * 0.9 * P.refraction + 6) : 0;
-    for (const box of [this.backdrop, this.tintEl]) {
+    this.bm = BM;
+    for (const box of [this.backdrop, this.tintEl, this.scrimEl]) {
       if (!box) continue;
       box.style.inset = 'auto';
       box.style.left = box.style.top = `${-BM}px`;
@@ -415,6 +468,10 @@ class GlassInstance implements GlassHandle {
     }
 
     // Beach filters light through colour: approximate the multiply with a blended gradient layer
+    if (this.scrimEl) {
+      this.scrimEl.style.clipPath = this.clipCss;
+      this.paintScrim();
+    }
     if (this.tintEl) {
       if (this.material === 'beach' && P.tintAmount > 0) {
         const t = Array.isArray(P.tint) ? P.tint : [P.tint, '#ffffff'];
@@ -590,6 +647,7 @@ class GlassInstance implements GlassHandle {
         this.el.dataset.glassTone = t > 0.5 ? 'dark' : 'light';
         this.el.style.setProperty('--glass-fg', t > 0.5 ? '#ffffff' : '#1a1a1a');
       }
+      this.paintScrim();
     }
     if (this.mapsDirty && this.renderer !== 'webgl') {
       this.mapsDirty = false;
@@ -672,6 +730,12 @@ class GlassInstance implements GlassHandle {
   }
 
   update(o: Partial<GlassOptions>) {
+    if (o.material !== undefined && o.material !== this.material) {
+      this.ghost();
+      const P = resolveParams(o.material, { ...this.opts, ...o });
+      this.margin = Math.ceil(24 + P.depth * 0.6 + 30 * P.shadow);
+      this.elastic = new Elastic(o.material === 'liquid' ? 1.06 : 1.03);
+    }
     const prevShape = this.opts.shape;
     const prevSeed = this.opts.seed;
     this.opts = { ...this.opts, ...o };
@@ -683,6 +747,38 @@ class GlassInstance implements GlassHandle {
     this.compositeDirty = true;
     this.toneDirty = true;
     schedule();
+  }
+
+  /** Leaves a copy of the current look on top and fades it out, so a material change dissolves. */
+  private ghost() {
+    if (prefersReducedMotion() || !this.el.isConnected) return;
+    const old = this.layerBox.cloneNode(true) as HTMLElement;
+    // Canvases clone blank, so copy their pixels
+    const from = this.layerBox.querySelectorAll('canvas');
+    old.querySelectorAll('canvas').forEach((c, i) => {
+      c.width = from[i].width;
+      c.height = from[i].height;
+      c.getContext('2d')?.drawImage(from[i], 0, 0);
+    });
+    let f: SVGFilterElement | null = null;
+    const b = old.querySelector<HTMLElement>('[data-glass-backdrop]');
+    if (b) {
+      b.removeAttribute('data-glass-backdrop');
+      if (this.filter) {
+        // The live filter is about to be rebuilt, so the copy keeps its own
+        f = this.filter.cloneNode(true) as SVGFilterElement;
+        f.id = `${this.filterId}-was${++uid}`;
+        ensureSvgHost().appendChild(f);
+        b.style.backdropFilter = `url(#${f.id})`;
+      }
+    }
+    this.layerBox.after(old);
+    // Fade each layer, never the box: opacity on a parent would blind the backdrop inside it
+    const fades = Array.from(old.children as HTMLCollectionOf<HTMLElement>).map((k) => k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: 'forwards' }).finished);
+    Promise.all(fades).finally(() => {
+      old.remove();
+      f?.remove();
+    });
   }
 
   refresh() {
