@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Glass } from '../react/Glass';
 import { css, cx, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
 
@@ -7,31 +7,35 @@ export interface SegmentOption {
   label: ReactNode;
 }
 
-css(`.glass-segmented { position: relative; display: inline-flex; padding: 3px; gap: 0; border-radius: 12px; height: 38px; }
-.glass-segmented button { position: relative; z-index: 1; flex: 1 0 auto; height: 32px; padding: 0 14px; border: 0; margin: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; opacity: 0.7; transition: opacity 120ms; -webkit-tap-highlight-color: transparent; }
+css(`.glass-segmented { position: relative; display: inline-flex; padding: 3px; gap: 0; border-radius: 19px; height: 38px; touch-action: none; }
+.glass-lens-wrap { position: relative; display: inline-flex; vertical-align: middle; }
+.glass-lens { position: absolute; left: 0; pointer-events: none; visibility: hidden; transform: scale(0.85); transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), left 260ms cubic-bezier(0.23, 1, 0.32, 1), width 260ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s 280ms; }
+.glass-lens-wrap[data-pressed] > .glass-lens { visibility: visible; transform: scale(1.3); transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), left 160ms cubic-bezier(0.23, 1, 0.32, 1), width 160ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s; }
+.glass-lens-wrap[data-pressed] .glass-indicator { opacity: 0; }
+.glass-segmented button { position: relative; z-index: 1; flex: 1 0 auto; height: 32px; padding: 0 14px; border: 0; margin: 0; border-radius: 16px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; opacity: 0.7; transition: opacity 120ms; -webkit-tap-highlight-color: transparent; }
 .glass-segmented button[aria-checked=true], .glass-segmented button[aria-selected=true] { opacity: 1; }
 .glass-segmented button:focus-visible { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: -2px; }
-.glass-indicator { position: absolute; top: 3px; left: 0; height: 32px; border-radius: 9px; background: rgba(255, 255, 255, 0.78); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), width 260ms cubic-bezier(0.23, 1, 0.32, 1); }
+.glass-indicator { position: absolute; top: 3px; left: 0; height: 32px; border-radius: 16px; background: rgba(255, 255, 255, 0.78); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), width 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 120ms; }
 [data-glass-tone=dark] > .glass-indicator { background: rgba(255, 255, 255, 0.2); box-shadow: none; }
 .glass-segmented[data-glass-tone=light] button[aria-checked=true], .glass-segmented[data-glass-tone=light] button[aria-selected=true] { color: #0b0b0b; }`);
 
 /** Slides an indicator under the chosen button. */
 export function useIndicator(index: number) {
   const box = useRef<HTMLElement | null>(null);
-  const [pos, setPos] = useState<{ x: number; w: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const measure = () => {
       const b = el.querySelectorAll<HTMLElement>(':scope > button')[index];
-      if (b) setPos({ x: b.offsetLeft, w: b.offsetWidth });
+      if (b) setPos({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight });
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
   }, [index]);
-  return { box, style: pos ? { transform: `translateX(${pos.x}px)`, width: pos.w } : { opacity: 0 } };
+  return { box, pos, style: pos ? { transform: `translateX(${pos.x}px)`, width: pos.w } : { opacity: 0 } };
 }
 
 /** Arrow keys move along a row of options, wrapping at the ends. */
@@ -44,7 +48,7 @@ export function rovingKeys(e: KeyboardEvent, n: number, i: number, go: (i: numbe
   ((e.currentTarget as HTMLElement).parentElement?.querySelectorAll<HTMLElement>(':scope > button')[to])?.focus();
 }
 
-export interface SegmentedProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'>, GlassUiProps {
+export interface SegmentedProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue' | 'role'>, GlassUiProps {
   options: (SegmentOption | string)[];
   value?: string;
   defaultValue?: string;
@@ -53,19 +57,28 @@ export interface SegmentedProps extends Omit<HTMLAttributes<HTMLDivElement>, 'on
 
 const norm = (o: SegmentOption | string): SegmentOption => (typeof o === 'string' ? { value: o, label: o } : o);
 
-/** A row of mutually exclusive options on one glass bar. */
-export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(function Segmented({ options, value, defaultValue, onValueChange, material, glass, className, ...rest }, ref) {
+interface LensGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'role'>, GlassUiProps {
+  items: SegmentOption[];
+  index: number;
+  pick: (k: number) => void;
+  role: 'radiogroup' | 'tablist';
+  barClass: string;
+  barDefaults?: Record<string, unknown>;
+  renderItem?: (o: SegmentOption) => ReactNode;
+  itemProps?: (k: number) => Record<string, unknown>;
+}
+
+/**
+ * A glass bar of options with a sliding selection. Press and the selection lifts out of the bar
+ * as a clear lens that magnifies what it passes over, and follows the finger across the options.
+ * The lens is a sibling of the bar, not a child, so it can refract the bar itself.
+ */
+export const LensGroup = forwardRef<HTMLDivElement, LensGroupProps>(function LensGroup({ items, index: i, pick, role, barClass, barDefaults, renderItem, itemProps, material, glass, className, style, ...rest }, ref) {
   ensureUiStyles();
-  const opts = options.map(norm);
-  const [own, setOwn] = useState(defaultValue ?? opts[0]?.value);
-  const v = value ?? own;
-  const i = Math.max(0, opts.findIndex((o) => o.value === v));
   const ind = useIndicator(i);
-  const g = useGlassDefaults({ shadow: 0.2 }, { material, glass });
-  const pick = (k: number) => {
-    setOwn(opts[k].value);
-    onValueChange?.(opts[k].value);
-  };
+  const [pressed, setPressed] = useState(false);
+  const g = useGlassDefaults({ shadow: 0.2, ...barDefaults }, { material, glass });
+  const lens = useGlassDefaults({ shape: 'pill', variant: 'clear', zoom: 0.22, depth: 10, rim: 0.9, shadow: 0.25, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
   const box = ind.box;
   const setRef = useCallback(
     (n: HTMLElement | null) => {
@@ -75,14 +88,63 @@ export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(function Seg
     },
     [ref, box],
   );
+  const under = (x: number) => {
+    const bs = box.current?.querySelectorAll<HTMLElement>(':scope > button') ?? [];
+    let best = -1;
+    let d = Infinity;
+    bs.forEach((b, k) => {
+      const r = b.getBoundingClientRect();
+      const dk = Math.abs(r.left + r.width / 2 - x);
+      if (dk < d) (d = dk), (best = k);
+    });
+    return best;
+  };
+  const p = ind.pos;
   return (
-    <Glass ref={setRef} role="radiogroup" className={cx('glass-ui', 'glass-segmented', className)} {...g} {...(rest as object)}>
-      <span className="glass-indicator" style={ind.style} aria-hidden="true" />
-      {opts.map((o, k) => (
-        <button key={o.value} type="button" role="radio" aria-checked={k === i} tabIndex={k === i ? 0 : -1} onClick={() => pick(k)} onKeyDown={(e) => rovingKeys(e, opts.length, i, pick)}>
-          {o.label}
-        </button>
-      ))}
-    </Glass>
+    <span className={cx('glass-lens-wrap', className)} style={style} data-pressed={pressed || undefined}>
+      <Glass
+        ref={setRef}
+        role={role}
+        className={cx('glass-ui', barClass)}
+        {...g}
+        {...(rest as object)}
+        onPointerDown={(e: PointerEvent) => {
+          if (e.button !== 0) return;
+          setPressed(true);
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          const k = under(e.clientX);
+          if (k >= 0 && k !== i) pick(k);
+        }}
+        onPointerMove={(e: PointerEvent) => {
+          if (!pressed) return;
+          const k = under(e.clientX);
+          if (k >= 0 && k !== i) pick(k);
+        }}
+        onPointerUp={() => setPressed(false)}
+        onPointerCancel={() => setPressed(false)}
+        onLostPointerCapture={() => setPressed(false)}
+      >
+        <span className="glass-indicator" style={ind.style} aria-hidden="true" />
+        {items.map((o, k) => (
+          <button key={o.value} type="button" tabIndex={k === i ? 0 : -1} onClick={() => pick(k)} onKeyDown={(e) => rovingKeys(e, items.length, i, pick)} {...itemProps?.(k)}>
+            {renderItem ? renderItem(o) : o.label}
+          </button>
+        ))}
+      </Glass>
+      {p && <Glass as="span" className="glass-lens" aria-hidden="true" style={{ left: p.x, top: p.y, width: p.w, height: p.h }} {...lens} />}
+    </span>
   );
+});
+
+/** A row of mutually exclusive options on one glass bar. */
+export const Segmented = forwardRef<HTMLDivElement, SegmentedProps>(function Segmented({ options, value, defaultValue, onValueChange, ...rest }, ref) {
+  const opts = options.map(norm);
+  const [own, setOwn] = useState(defaultValue ?? opts[0]?.value);
+  const v = value ?? own;
+  const i = Math.max(0, opts.findIndex((o) => o.value === v));
+  const pick = (k: number) => {
+    setOwn(opts[k].value);
+    onValueChange?.(opts[k].value);
+  };
+  return <LensGroup ref={ref} role="radiogroup" barClass="glass-segmented" items={opts} index={i} pick={pick} itemProps={(k) => ({ role: 'radio', 'aria-checked': k === i })} {...rest} />;
 });
