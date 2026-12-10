@@ -33,7 +33,6 @@
   ],
   "scripts": {
     "build": "tsup",
-    "prepare": "tsup",
     "prepack": "tsup && node -e \"for (const f of ['README.md','LICENSE']) require('fs').copyFileSync('../../' + f, f)\"",
     "test": "vitest run",
     "typecheck": "tsc -p . --noEmit"
