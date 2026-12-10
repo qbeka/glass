@@ -16,7 +16,7 @@ export interface ToastProps extends GlassUiProps {
 css(`.glass-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1000; translate: -50% 0; display: flex; align-items: center; gap: 14px; min-height: 48px; max-width: calc(100vw - 32px); padding: 0 8px 0 18px; border-radius: 24px; font-size: 14px; font-weight: 500; animation: glass-toast-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
 .glass-toast:not(:has(> .glass-toast-action)) { padding-right: 18px; }
 .glass-toast-action { display: flex; }
-@keyframes glass-toast-in { from { opacity: 0; translate: -50% 16px; } }`);
+@keyframes glass-toast-in { from { translate: -50% calc(100% + 24px); } }`);
 
 /** A brief message along the bottom of the screen, announced politely to screen readers. */
 export function Toast({ open, onOpenChange, children, duration = 4000, action, material, glass }: ToastProps) {
