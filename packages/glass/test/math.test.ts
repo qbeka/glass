@@ -280,7 +280,7 @@ describe('public surface', () => {
     const root = await import('../src/index');
     const core = await import('../src/core/index');
     expect(Object.keys(root).sort()).toEqual(
-      ['GlassRenderer', 'beachPalette', 'createGlass', 'generateShard', 'hasWebGL2', 'materialNames', 'materials', 'resolveParams'].sort(),
+      ['GlassRenderer', 'beachPalette', 'createGlass', 'generateShard', 'hasWebGL2', 'materialNames', 'materials', 'resolveParams', 'retone'].sort(),
     );
     for (const k of ['sdShape', 'generateDisplacementMap', 'textSDF', 'Spring']) expect(core).toHaveProperty(k);
   });
