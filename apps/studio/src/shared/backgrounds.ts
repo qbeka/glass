@@ -68,13 +68,13 @@ export async function paintBackground(
   canvas.height = Math.round(h * scale);
   const g = canvas.getContext('2d')!;
   g.setTransform(scale, 0, 0, scale, 0, 0);
-  g.fillStyle = id === 'poster' ? '#f5f4f1' : '#ffffff';
+  g.fillStyle = '#ffffff';
   g.fillRect(0, 0, w, h);
   const text = opts.text ?? 'Glass';
   // The bleed around the export frame is plain paper: only the shards show past the frame
   if (opts.bleed) return;
   if (id === 'type' || id === 'poster') {
-    g.fillStyle = id === 'poster' ? '#f5f4f1' : '#ffffff';
+    g.fillStyle = '#ffffff';
     g.fillRect(0, 0, w, h);
     g.fillStyle = '#0b0b0b';
     g.textAlign = 'center';
