@@ -33,6 +33,7 @@ export default defineConfig({
         labdom: resolve(__dirname, 'lab/dom.html'),
         parity: resolve(__dirname, 'lab/parity.html'),
         readme: resolve(__dirname, 'lab/readme.html'),
+        wrap: resolve(__dirname, 'lab/wrap.html'),
       },
     },
   },
