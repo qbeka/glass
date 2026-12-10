@@ -8,7 +8,7 @@ const p = await ctx.newPage();
 const errs = [];
 p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
 p.on('pageerror', (e) => errs.push(e.message));
-await p.goto('http://localhost:5172/', { waitUntil: 'load' });
+await p.goto((process.env.BASE ?? 'http://localhost:5172') + '/', { waitUntil: 'load' });
 await p.waitForFunction(() => window.__ready === true, null, { timeout: 30000 });
 await p.waitForTimeout(800);
 const gpu = await p.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); const e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e.UNMASKED_RENDERER_WEBGL); });

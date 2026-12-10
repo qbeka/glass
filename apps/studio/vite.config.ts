@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import { rmSync } from 'node:fs';
 import { shotPlugin } from './shot-plugin';
 
+/** PORT moves the studio off 5172 (the Playwright config reads the same variable). */
+const port = Number(process.env.PORT ?? 5172);
+
 export default defineConfig({
   plugins: [
     react(),
@@ -18,8 +21,8 @@ export default defineConfig({
       { find: '@qbeka/glass', replacement: resolve(__dirname, '../../packages/glass/src/index.ts') },
     ],
   },
-  server: { port: 5172, strictPort: true },
-  preview: { port: 5172, strictPort: true },
+  server: { port, strictPort: true },
+  preview: { port, strictPort: true },
   build: {
     rollupOptions: {
       input: {
