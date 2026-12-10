@@ -1,36 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { GlassParams, MaterialName } from '@qbeka/glass';
+import { retone, type GlassParams, type MaterialName } from '@qbeka/glass';
 import { Badge, Button, Card, Dialog, GlassProvider, Input, Menu, NavBar, Segmented, Select, Sheet, Slider, Switch, Tabs, Toast, Tooltip, Glass } from '@qbeka/glass/ui';
 import { backgrounds, paintBackground } from '../shared/backgrounds';
-import { changed, INSTALL } from './code';
-import { kitProps } from './share';
+import { changed, INSTALL, jsxProps } from './code';
 import { store, useScene } from './state';
 
-/** One live component, and the code that renders it. `p` is the material and glass props. */
-interface Entry {
-  name: string;
-  live: () => ReactNode;
-  code: (p: string) => string;
-  imports: string[];
-  /** Spans two columns. */
-  wide?: boolean;
-  /** Content sits at the top, leaving room for something that opens downward. */
-  top?: boolean;
-}
-
-const I = {
-  search: (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-      <circle cx="7" cy="7" r="4.5" />
-      <path d="m10.5 10.5 3 3" />
-    </svg>
-  ),
-  plus: (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-      <path d="M8 3v10M3 8h10" />
-    </svg>
-  ),
-};
+const ROW = { display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'center' } as const;
+const ROW_SRC = "{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'center' }";
+const SEARCH_SRC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+  <circle cx="7" cy="7" r="4.5" />
+  <path d="m10.5 10.5 3 3" />
+</svg>`;
+const PLUS_SRC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+  <path d="M8 3v10M3 8h10" />
+</svg>`;
 
 function Modal({ sheet }: { sheet?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -38,12 +21,39 @@ function Modal({ sheet }: { sheet?: boolean }) {
   return (
     <>
       <Button onClick={() => setOpen(true)}>{sheet ? 'Open sheet' : 'Open dialog'}</Button>
-      <M open={open} onOpenChange={setOpen} title={sheet ? 'Share' : 'Delete project'} footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button kind={sheet ? 'primary' : 'danger'} onClick={() => setOpen(false)}>{sheet ? 'Copy link' : 'Delete'}</Button></>}>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: '20px', opacity: 0.8 }}>{sheet ? 'Anyone with the link can view this board' : 'Lisbon trip and its 48 photos will be gone for good'}</p>
+      <M
+        open={open}
+        onOpenChange={setOpen}
+        title={sheet ? 'Share' : 'Delete project'}
+        footer={
+          <>
+            <Button onClick={() => setOpen(false)}>Cancel</Button>
+            <Button kind={sheet ? 'primary' : 'danger'} onClick={() => setOpen(false)}>{sheet ? 'Copy link' : 'Delete'}</Button>
+          </>
+        }
+      >
+        {sheet ? 'Anyone with the link can view this board' : 'Lisbon trip and its 48 photos will be gone for good'}
       </M>
     </>
   );
 }
+
+const modalSrc = (sheet: boolean) => `<>
+  <Button onClick={() => setOpen(true)}>${sheet ? 'Open sheet' : 'Open dialog'}</Button>
+  <${sheet ? 'Sheet' : 'Dialog'}
+    open={open}
+    onOpenChange={setOpen}
+    title="${sheet ? 'Share' : 'Delete project'}"
+    footer={
+      <>
+        <Button onClick={() => setOpen(false)}>Cancel</Button>
+        <Button kind="${sheet ? 'primary' : 'danger'}" onClick={() => setOpen(false)}>${sheet ? 'Copy link' : 'Delete'}</Button>
+      </>
+    }
+  >
+    ${sheet ? 'Anyone with the link can view this board' : 'Lisbon trip and its 48 photos will be gone for good'}
+  </${sheet ? 'Sheet' : 'Dialog'}>
+</>`;
 
 function ToastDemo() {
   const [open, setOpen] = useState(false);
@@ -57,59 +67,108 @@ function ToastDemo() {
   );
 }
 
+const MENU_ITEMS = [{ label: 'Newest first' }, { label: 'Oldest first' }, { label: 'By name' }, { label: 'Remove filter', danger: true }];
+
+/**
+ * Every cell is written twice, once as JSX and once as the source it copies. They are kept line for
+ * line the same so the copied component renders exactly what the cell shows.
+ */
+interface Entry {
+  name: string;
+  /** Name of the copied component. */
+  fn: string;
+  live: () => ReactNode;
+  /** The JSX the copied component returns, inside the GlassProvider. */
+  src: string;
+  imports: string[];
+  /** The copied component keeps an open state. */
+  state?: boolean;
+  /** Spans two columns. */
+  wide?: boolean;
+  /** Content sits at the top, leaving room for something that opens downward. */
+  top?: boolean;
+}
+
 const entries: Entry[] = [
   {
     name: 'Button',
+    fn: 'Buttons',
     wide: true,
     imports: ['Button'],
     live: () => (
-      <div className="row">
+      <div style={ROW}>
         <Button kind="primary">Deploy</Button>
         <Button>Preview</Button>
         <Button kind="ghost">Cancel</Button>
         <Button kind="danger" size="sm">Delete</Button>
-        <Button size="lg">{I.plus}New project</Button>
+        <Button size="lg">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" />
+          </svg>
+          New project
+        </Button>
       </div>
     ),
-    code: (p) => `<Button kind="primary" ${p}>Deploy</Button>\n<Button ${p}>Preview</Button>\n<Button kind="ghost" ${p}>Cancel</Button>\n<Button kind="danger" size="sm" ${p}>Delete</Button>`,
+    src: `<div style={${ROW_SRC}}>
+  <Button kind="primary">Deploy</Button>
+  <Button>Preview</Button>
+  <Button kind="ghost">Cancel</Button>
+  <Button kind="danger" size="sm">Delete</Button>
+  <Button size="lg">
+    ${PLUS_SRC.replace(/\n/g, '\n    ')}
+    New project
+  </Button>
+</div>`,
   },
   {
     name: 'Badge',
+    fn: 'Badges',
     imports: ['Badge'],
     live: () => (
-      <div className="row">
+      <div style={ROW}>
         <Badge>Beta</Badge>
         <Badge>12 new</Badge>
         <Badge glass={{ tint: ['#1f9d45', '#178a3b'], tintAmount: 0.9, tone: 'dark' }}>Live</Badge>
       </div>
     ),
-    code: (p) => `<Badge ${p}>Beta</Badge>`,
+    src: `<div style={${ROW_SRC}}>
+  <Badge>Beta</Badge>
+  <Badge>12 new</Badge>
+  <Badge glass={{ tint: ['#1f9d45', '#178a3b'], tintAmount: 0.9, tone: 'dark' }}>Live</Badge>
+</div>`,
   },
   {
     name: 'Switch',
+    fn: 'Switches',
     imports: ['Switch'],
     live: () => (
-      <div className="row">
+      <div style={ROW}>
         <Switch aria-label="Wi-Fi" defaultChecked />
         <Switch aria-label="Bluetooth" />
       </div>
     ),
-    code: (p) => `<Switch aria-label="Wi-Fi" defaultChecked ${p} />`,
+    src: `<div style={${ROW_SRC}}>
+  <Switch aria-label="Wi-Fi" defaultChecked />
+  <Switch aria-label="Bluetooth" />
+</div>`,
   },
   {
     name: 'Slider',
+    fn: 'Volume',
     imports: ['Slider'],
     live: () => <Slider aria-label="Volume" defaultValue={64} style={{ width: 220 }} />,
-    code: (p) => `<Slider aria-label="Volume" defaultValue={64} ${p} />`,
+    src: `<Slider aria-label="Volume" defaultValue={64} style={{ width: 220 }} />`,
   },
   {
     name: 'Segmented',
+    fn: 'Range',
     imports: ['Segmented'],
     live: () => <Segmented aria-label="Range" options={['Day', 'Week', 'Month']} defaultValue="Week" />,
-    code: (p) => `<Segmented aria-label="Range" options={['Day', 'Week', 'Month']} defaultValue="Week" ${p} />`,
+    src: `<Segmented aria-label="Range" options={['Day', 'Week', 'Month']} defaultValue="Week" />`,
   },
   {
     name: 'Tabs',
+    fn: 'Account',
     imports: ['Tabs'],
     live: () => (
       <Tabs
@@ -121,18 +180,25 @@ const entries: Entry[] = [
         ]}
       />
     ),
-    code: (p) => `<Tabs\n  ${p}\n  items={[\n    { value: 'profile', label: 'Profile', content: <Profile /> },\n    { value: 'billing', label: 'Billing', content: <Billing /> },\n  ]}\n/>`,
+    src: `<Tabs
+  aria-label="Account"
+  items={[
+    { value: 'profile', label: 'Profile', content: null },
+    { value: 'billing', label: 'Billing', content: null },
+    { value: 'team', label: 'Team', content: null },
+  ]}
+/>`,
   },
   {
     name: 'Input',
+    fn: 'Search',
     imports: ['Input'],
-    live: () => (
-      <Input placeholder="Search photos" aria-label="Search photos" style={{ width: 240 }} />
-    ),
-    code: (p) => `<Input placeholder="Search photos" aria-label="Search photos" ${p} style={{ width: 240 }} />`,
+    live: () => <Input placeholder="Search photos" aria-label="Search photos" style={{ width: 240 }} />,
+    src: `<Input placeholder="Search photos" aria-label="Search photos" style={{ width: 240 }} />`,
   },
   {
     name: 'Select',
+    fn: 'Region',
     imports: ['Select'],
     live: () => (
       <Select aria-label="Region" defaultValue="fra" style={{ width: 200 }}>
@@ -141,11 +207,16 @@ const entries: Entry[] = [
         <option value="hnd">Tokyo</option>
       </Select>
     ),
-    code: (p) => `<Select aria-label="Region" defaultValue="fra" ${p} style={{ width: 200 }}>\n  <option value="sfo">San Francisco</option>\n  <option value="fra">Frankfurt</option>\n</Select>`,
+    src: `<Select aria-label="Region" defaultValue="fra" style={{ width: 200 }}>
+  <option value="sfo">San Francisco</option>
+  <option value="fra">Frankfurt</option>
+  <option value="hnd">Tokyo</option>
+</Select>`,
   },
   {
     name: 'Card',
-    imports: ['Card', 'Button'],
+    fn: 'Storage',
+    imports: ['Card'],
     live: () => (
       <Card style={{ width: 250 }}>
         <span style={{ fontSize: 13, opacity: 0.7 }}>Storage</span>
@@ -153,10 +224,15 @@ const entries: Entry[] = [
         <span style={{ fontSize: 13, opacity: 0.7 }}>of 50 GB used</span>
       </Card>
     ),
-    code: (p) => `<Card ${p} style={{ width: 250 }}>\n  <span>Storage</span>\n  <strong>41.2 GB</strong>\n</Card>`,
+    src: `<Card style={{ width: 250 }}>
+  <span style={{ fontSize: 13, opacity: 0.7 }}>Storage</span>
+  <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.02em' }}>41.2 GB</span>
+  <span style={{ fontSize: 13, opacity: 0.7 }}>of 50 GB used</span>
+</Card>`,
   },
   {
     name: 'Nav bar',
+    fn: 'MainNav',
     wide: true,
     imports: ['NavBar'],
     live: () => (
@@ -167,51 +243,102 @@ const entries: Entry[] = [
         <a href="#settings" onClick={(e) => e.preventDefault()}>Settings</a>
       </NavBar>
     ),
-    code: (p) => `<NavBar aria-label="Main" ${p}>\n  <a href="/" aria-current="page">Overview</a>\n  <a href="/deployments">Deployments</a>\n  <a href="/settings">Settings</a>\n</NavBar>`,
+    src: `<NavBar aria-label="Main">
+  <a href="#overview" aria-current="page">Overview</a>
+  <a href="#deployments">Deployments</a>
+  <a href="#analytics">Analytics</a>
+  <a href="#settings">Settings</a>
+</NavBar>`,
   },
   {
     name: 'Tooltip',
+    fn: 'SearchButton',
     imports: ['Tooltip', 'Button'],
     live: () => (
       <Tooltip content="Search everything, ⌘K">
-        <Button aria-label="Search">{I.search}</Button>
+        <Button aria-label="Search">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.5" />
+            <path d="m10.5 10.5 3 3" />
+          </svg>
+        </Button>
       </Tooltip>
     ),
-    code: (p) => `<Tooltip content="Search everything, ⌘K" ${p}>\n  <Button aria-label="Search">Search</Button>\n</Tooltip>`,
+    src: `<Tooltip content="Search everything, ⌘K">
+  <Button aria-label="Search">
+    ${SEARCH_SRC.replace(/\n/g, '\n    ')}
+  </Button>
+</Tooltip>`,
   },
   {
     name: 'Menu',
+    fn: 'Sort',
     top: true,
     imports: ['Menu'],
-    live: () => <Menu label="Sort" items={[{ label: 'Newest first' }, { label: 'Oldest first' }, { label: 'By name' }, { label: 'Remove filter', danger: true }]} />,
-    code: (p) => `<Menu\n  label="Sort"\n  ${p}\n  items={[{ label: 'Newest first', onSelect: sortNew }, { label: 'By name', onSelect: sortName }]}\n/>`,
+    live: () => <Menu label="Sort" items={MENU_ITEMS} />,
+    src: `<Menu
+  label="Sort"
+  items={[
+    { label: 'Newest first', onSelect: () => console.log('newest') },
+    { label: 'Oldest first', onSelect: () => console.log('oldest') },
+    { label: 'By name', onSelect: () => console.log('name') },
+    { label: 'Remove filter', danger: true },
+  ]}
+/>`,
   },
   {
     name: 'Dialog',
+    fn: 'DeleteProject',
+    state: true,
     imports: ['Dialog', 'Button'],
     live: () => <Modal />,
-    code: (p) => `<Dialog open={open} onOpenChange={setOpen} title="Delete project" ${p}\n  footer={<Button kind="danger" onClick={remove}>Delete</Button>}>\n  Lisbon trip and its 48 photos will be gone for good\n</Dialog>`,
+    src: modalSrc(false),
   },
   {
     name: 'Sheet',
+    fn: 'Share',
+    state: true,
     imports: ['Sheet', 'Button'],
     live: () => <Modal sheet />,
-    code: (p) => `<Sheet open={open} onOpenChange={setOpen} title="Share" ${p}>\n  Anyone with the link can view this board\n</Sheet>`,
+    src: modalSrc(true),
   },
   {
     name: 'Toast',
+    fn: 'Archive',
+    state: true,
     imports: ['Toast', 'Button'],
     live: () => <ToastDemo />,
-    code: (p) => `<Toast open={open} onOpenChange={setOpen} ${p}\n  action={<Button size="sm" kind="ghost" onClick={undo}>Undo</Button>}>\n  Moved 3 notes to the archive\n</Toast>`,
+    src: `<>
+  <Button onClick={() => setOpen(true)}>Archive</Button>
+  <Toast open={open} onOpenChange={setOpen} action={<Button size="sm" kind="ghost" onClick={() => setOpen(false)}>Undo</Button>}>
+    Moved 3 notes to the archive
+  </Toast>
+</>`,
   },
 ];
 
 export const galleryNames = entries.map((e) => e.name);
 
+/** A whole component, ready to paste: the cell's JSX inside a GlassProvider set to the gallery material. */
 export function entryCode(name: string, material: MaterialName, params: GlassParams): string {
   const e = entries.find((x) => x.name === name)!;
-  const imports = [...new Set(e.imports)].join(', ');
-  return `// ${INSTALL}\nimport { ${imports} } from '@qbeka/glass/ui';\n\n${e.code(kitProps(material, params))}\n`;
+  const attrs = [`material="${material}"`, ...jsxProps(changed(material, params) as [string, unknown][])].join(' ');
+  const body = e.src.replace(/\n/g, '\n      ');
+  return [
+    `// ${INSTALL}`,
+    ...(e.state ? [`import { useState } from 'react';`] : []),
+    `import { GlassProvider, ${[...new Set(e.imports)].join(', ')} } from '@qbeka/glass/ui';`,
+    '',
+    `export function ${e.fn}() {`,
+    ...(e.state ? ['  const [open, setOpen] = useState(false);'] : []),
+    '  return (',
+    `    <GlassProvider ${attrs}>`,
+    `      ${body}`,
+    '    </GlassProvider>',
+    '  );',
+    '}',
+    '',
+  ].join('\n');
 }
 
 /** Your own markup, glassed with the gallery's material through <Glass>. */
@@ -261,6 +388,8 @@ export function Gallery() {
   const st = useScene();
   const { material, params } = st.kit;
   const bg = useBackgroundUrl();
+  // The library cannot see a CSS background change, so ask every glass to read it again
+  useEffect(() => retone(), [bg]);
   const [copied, setCopied] = useState('');
   const timer = useRef(0);
   const yours = useRef(YOURS);
