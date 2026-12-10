@@ -22,7 +22,7 @@ export function Tooltip({ content, children, side = 'top', delay = 300, material
   const id = useId();
   const [open, setOpen] = useState(false);
   const timer = useRef(0);
-  const g = overlaySurface(useGlassDefaults({ shadow: 0.25, depth: 3 }, { material, glass }), 0.75);
+  const g = overlaySurface(useGlassDefaults({ shadow: 0.15, depth: 3 }, { material, glass }), 0.75);
   useEffect(() => () => clearTimeout(timer.current), []);
   const show = (now: boolean) => {
     clearTimeout(timer.current);

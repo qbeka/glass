@@ -79,7 +79,7 @@ function make(kind: 'dialog' | 'sheet' | 'alert') {
     ensureUiStyles();
     const id = useId();
     const m = useModal(open, onOpenChange);
-    const g = overlaySurface(useGlassDefaults({ shadow: 0.35, depth: 4, refraction: 0.6 }, { material, glass }), 0.9);
+    const g = overlaySurface(useGlassDefaults({ shadow: 0.22, depth: 4, refraction: 0.6 }, { material, glass }), 0.9);
     return (
       <Glass as="dialog" ref={mergeRefs(ref, m.ref) as never} className={cx('glass-ui', 'glass-dialog', kind === 'sheet' && 'glass-sheet', kind === 'alert' && 'glass-alert', className)} aria-labelledby={title ? id : undefined} onClick={m.onClick as never} {...({ onClose: m.onClose } as object)} {...g} {...(rest as object)}>
         {title && <h2 id={id}>{title}</h2>}

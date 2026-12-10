@@ -77,7 +77,7 @@ export const LensGroup = forwardRef<HTMLDivElement, LensGroupProps>(function Len
   ensureUiStyles();
   const ind = useIndicator(i);
   const [pressed, setPressed] = useState(false);
-  const g = useGlassDefaults({ shadow: 0.2, ...barDefaults }, { material, glass });
+  const g = useGlassDefaults({ shadow: 0.12, ...barDefaults }, { material, glass });
   const lens = useGlassDefaults({ shape: 'pill', variant: 'clear', zoom: 0.22, depth: 10, rim: 0.9, shadow: 0.25, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
   const box = ind.box;
   const setRef = useCallback(

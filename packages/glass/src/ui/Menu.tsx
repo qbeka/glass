@@ -39,7 +39,7 @@ export function Menu({ label, items, kind = 'secondary', size = 'md', align = 's
   const anchor = useRef<HTMLSpanElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLElement>(null);
-  const g = overlaySurface(useGlassDefaults({ shadow: 0.3, depth: 4, refraction: 0.6 }, { material, glass }), 0.82);
+  const g = overlaySurface(useGlassDefaults({ shadow: 0.18, depth: 4, refraction: 0.6 }, { material, glass }), 0.82);
   const enabled = () => Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
 
   useEffect(() => {

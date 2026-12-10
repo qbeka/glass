@@ -31,7 +31,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   const [held, setHeld] = useState(false);
   const v = value ?? own;
   const p = max > min ? (v - min) / (max - min) : 0;
-  const thumb = useGlassDefaults({ shape: 'pill', variant: held ? 'clear' : 'regular', tint: '#ffffff', tintAmount: held ? 0 : 0.92, zoom: held ? 0.25 : 0, depth: held ? 9 : 3, shadow: 0.22, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
+  const thumb = useGlassDefaults({ shape: 'pill', variant: held ? 'clear' : 'regular', tint: '#ffffff', tintAmount: held ? 0 : 0.92, zoom: held ? 0.25 : 0, depth: held ? 9 : 3, shadow: 0.16, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
   return (
     <span className={cx('glass-ui', 'glass-slider', className)} style={style} data-held={held || undefined}>
       <span className="glass-slider-track">

@@ -16,7 +16,7 @@ export interface ToolbarProps extends HTMLAttributes<HTMLDivElement>, GlassUiPro
 /** A floating capsule of actions sharing one piece of glass. Arrow keys move between them. */
 export const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(function Toolbar({ material, glass, className, onKeyDown, ...rest }, ref) {
   ensureUiStyles();
-  const g = useGlassDefaults({ shape: 'pill', shadow: 0.35 }, { material, glass });
+  const g = useGlassDefaults({ shape: 'pill', shadow: 0.18 }, { material, glass });
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     onKeyDown?.(e);
     const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;

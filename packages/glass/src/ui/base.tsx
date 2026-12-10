@@ -42,7 +42,8 @@ export function overlaySurface(g: UseGlassOptions, strength = 0.8): UseGlassOpti
 /** Provider defaults, then the component's own defaults, then the instance's material and glass prop. */
 export function useGlassDefaults(own: UseGlassOptions, p: GlassUiProps): UseGlassOptions {
   const ctx = useContext(Defaults);
-  const out: UseGlassOptions = { material: 'liquid', ...ctx, ...own, ...p.glass };
+  // Kit surfaces sit lightly at rest, with a far fainter shadow than a free-floating glass panel
+  const out: UseGlassOptions = { material: 'liquid', shadow: 0.14, ...ctx, ...own, ...p.glass };
   if (p.material) out.material = p.material;
   return out;
 }

@@ -28,7 +28,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs({ items,
   const v = value ?? own;
   const i = Math.max(0, items.findIndex((t) => t.value === v));
   const ind = useIndicator(i);
-  const g = useGlassDefaults({ shape: 'pill', shadow: 0.2 }, { material, glass });
+  const g = useGlassDefaults({ shape: 'pill', shadow: 0.12 }, { material, glass });
   const pick = (k: number) => {
     setOwn(items[k].value);
     onValueChange?.(items[k].value);
