@@ -16,6 +16,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: [
+      { find: '@qbeka/glass/ui', replacement: resolve(__dirname, '../../packages/glass/src/ui/index.ts') },
       { find: '@qbeka/glass/react', replacement: resolve(__dirname, '../../packages/glass/src/react/index.ts') },
       { find: '@qbeka/glass/core', replacement: resolve(__dirname, '../../packages/glass/src/core/index.ts') },
       { find: '@qbeka/glass', replacement: resolve(__dirname, '../../packages/glass/src/index.ts') },
