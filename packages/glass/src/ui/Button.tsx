@@ -14,7 +14,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 css(`.glass-button { height: 40px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: -0.006em; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; user-select: none; }
 .glass-button[data-size=sm] { height: 32px; padding: 0 10px; border-radius: 6px; font-size: 13px; }
 .glass-button[data-size=lg] { height: 48px; padding: 0 18px; border-radius: 10px; font-size: 15px; }
-.glass-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.glass-button:disabled { color: color-mix(in srgb, var(--glass-fg, currentColor) 45%, transparent); cursor: not-allowed; }
 .glass-button svg { width: 16px; height: 16px; flex: none; }`);
 
 const kinds: Record<ButtonKind, Record<string, unknown>> = {

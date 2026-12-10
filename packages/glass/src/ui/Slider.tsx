@@ -22,7 +22,7 @@ css(`.glass-slider { position: relative; display: inline-block; width: 240px; he
 .glass-slider[data-held] .glass-slider-thumb { transform: scale(1.25); }
 .glass-slider input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .glass-slider:has(input:focus-visible) .glass-slider-thumb { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: 3px; }
-.glass-slider:has(input:disabled) { opacity: 0.45; }`);
+.glass-slider:has(input:disabled)::after { content: ''; position: absolute; inset: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.5); pointer-events: none; }`);
 
 /** A range slider: a native input for keyboard and screen readers under a glass thumb that turns clear while held. */
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider({ value, defaultValue, min = 0, max = 100, step = 1, onValueChange, accent = '#0a84ff', material, glass, className, style, ...rest }, ref) {

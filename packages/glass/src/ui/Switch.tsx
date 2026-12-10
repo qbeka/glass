@@ -17,7 +17,8 @@ css(`.glass-switch { position: relative; display: inline-block; width: 52px; hei
 .glass-switch[aria-checked=true] .glass-switch-thumb { left: 22px; }
 .glass-switch[data-held] .glass-switch-thumb { width: 34px; }
 .glass-switch[data-held][aria-checked=true] .glass-switch-thumb { left: 16px; }
-.glass-switch:disabled { opacity: 0.45; cursor: not-allowed; }`);
+.glass-switch:disabled { cursor: not-allowed; }
+.glass-switch:disabled::after { content: ''; position: absolute; inset: -2px; border-radius: 18px; background: rgba(255, 255, 255, 0.5); }`);
 
 /** An on and off switch: a glass track with a liquid thumb that turns clear while held. */
 export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch({ checked, defaultChecked = false, onCheckedChange, accent = '#34c759', material, glass, className, onClick, ...rest }, ref) {
