@@ -292,6 +292,8 @@
   .views { margin-left: 8px; }
   .cell.wide { grid-column: auto; }
   .gallery { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  /* On a phone the gallery is the page, and the Tune panel follows it */
+  .center.components { aspect-ratio: auto; height: auto; min-height: 0; max-height: none; overflow: visible; }
   .top { position: sticky; top: 0; z-index: 3; background: var(--bg); margin-right: 0; flex-wrap: wrap; row-gap: 8px; padding: 8px 10px 8px 16px; }
   .tools .btn { padding: 0 10px; }
   .center { aspect-ratio: 16 / 9; }
@@ -309,6 +311,14 @@
 .gallery-materials button[aria-checked=true] { color: #fff; background: var(--ink); }
 .cell { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .cell.wide { grid-column: span 2; }
+@media (max-width: 720px) {
+  .gallery { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  /* On a phone the gallery is the page, and the Tune panel follows it */
+  .center.components { aspect-ratio: auto; height: auto; min-height: 0; max-height: none; overflow: visible; }
+  .cell.wide { grid-column: auto; }
+  .cell-stage { padding: 12px; }
+  .yours { flex-direction: column; }
+}
 .cell-stage {
   position: relative;
   height: 220px;
