@@ -2,8 +2,8 @@ import { materials, resolveParams, type GlassParams, type MaterialName } from '@
 
 export type CodeFormat = 'react' | 'html' | 'css' | 'tailwind';
 
-/** The from-source install while @qbeka/glass is not on npm (see the README). */
-export const INSTALL = 'Install @qbeka/glass from github.com/qbeka/glass#install';
+/** One command, from the GitHub release (the package is not on npm). */
+export const INSTALL = 'npm i https://github.com/qbeka/glass/releases/latest/download/qbeka-glass.tgz';
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 const fmt = (v: unknown) => (typeof v === 'number' ? String(r3(v)) : JSON.stringify(v).replace(/"/g, "'"));

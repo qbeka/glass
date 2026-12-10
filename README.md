@@ -10,15 +10,13 @@ Physically based glass for the web, with a React kit of glass components, a vani
 
 ## Install
 
-`@qbeka/glass` is not on npm, so build it from source and install the tarball (about 30 seconds)
-
 ```sh
-git clone --depth 1 https://github.com/qbeka/glass.git
-cd glass/packages/glass && pnpm install --filter . && pnpm pack
-cd /path/to/your-app && npm install /path/to/glass/packages/glass/qbeka-glass-0.1.0.tgz
+npm i https://github.com/qbeka/glass/releases/latest/download/qbeka-glass.tgz
 ```
 
-Install the tarball rather than the folder, since a folder install symlinks the package and bundlers then find a second copy of React. React 18 or newer is an optional peer, needed for `@qbeka/glass/react` and `@qbeka/glass/ui`.
+`@qbeka/glass` is not on npm, so it installs from the latest GitHub release, and pnpm and yarn take the same URL. React 18 or newer is an optional peer, needed for `@qbeka/glass/react` and `@qbeka/glass/ui`.
+
+To build it from source instead, run `pnpm install --filter . && pnpm pack` in `packages/glass` of a clone and install the tarball it writes, rather than the folder, which would pull in a second copy of React.
 
 ## Quick start
 
