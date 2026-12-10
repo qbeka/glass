@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "types": ["vite/client", "node"], "paths": { "@qbeka/glass": ["../../packages/glass/src/index.ts"], "@qbeka/glass/core": ["../../packages/glass/src/core/index.ts"], "@qbeka/glass/react": ["../../packages/glass/src/react/index.ts"] } }, "include": ["src", "demo", "lab", "vite.config.ts", "shot-plugin.ts"] }

@@ -1,0 +1,17 @@
+{
+  "name": "glass-monorepo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter studio dev",
+    "build": "pnpm --filter @qbeka/glass build && pnpm --filter studio build",
+    "test": "pnpm --filter @qbeka/glass test",
+    "test:visual": "playwright test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "typescript": "^5.6.3"
+  },
+  "packageManager": "pnpm@12.10.1"
+}

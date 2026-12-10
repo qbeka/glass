@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="/favicon.svg"><title>glass dom lab</title>
+<style>
+html,body{margin:0;font-family:"Inter Variable",system-ui;background:#fff;color:#0b0b0b}
+.page{padding:40px}
+h1{font:600 220px/0.9 "Inter Tight Variable";letter-spacing:-0.04em;margin:0 0 40px}
+.photo{width:100%;height:420px;object-fit:cover;display:block;border-radius:4px}
+p{font-size:20px;max-width:900px;line-height:1.5}
+.g{position:fixed;display:flex;align-items:center;justify-content:center;font:500 15px "Inter Variable";color:#111}
+</style></head>
+<body>
+<div class="page">
+  <h1>Glass over<br>live DOM</h1>
+  <img class="photo" src="/bg/tulips.jpg">
+  <p>Every paragraph here is real text. The panels above are not screenshots: they bend this page as it scrolls. 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ</p>
+  <h1>Second</h1><img class="photo" src="/bg/palms.jpg"><p>More words to scroll under the glass.</p><h1>Third</h1>
+</div>
+<div class="g" id="a" style="left:60px;top:120px;width:300px;height:120px;border-radius:60px">Liquid</div>
+<div class="g" id="b" style="left:420px;top:90px;width:360px;height:240px">Beach</div>
+<div class="g" id="c" style="left:840px;top:110px;width:300px;height:200px;border-radius:28px">Frosted</div>
+<div class="g" id="d" style="left:200px;top:420px;width:320px;height:220px;border-radius:24px">Fluted</div>
+<div class="g" id="e" style="left:640px;top:420px;width:200px;height:200px;border-radius:100px">Rain</div>
+<script type="module" src="./dom.ts"></script>
+</body></html>

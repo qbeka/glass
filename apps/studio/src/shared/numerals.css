@@ -1,0 +1,9 @@
+/* Glass numerals: a static instance of Roboto Flex (OFL, see /fonts/glass-numerals-OFL.txt) at
+   wght 500, wdth 25, opsz 144, XTRA 540, YTFI 788, subset to 0-9 and the colon. Designed
+   condensed, so the numerals are drawn at their own proportions instead of being stretched. */
+@font-face {
+  font-family: 'Glass Numerals';
+  src: url('/fonts/glass-numerals.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: block;
+}
