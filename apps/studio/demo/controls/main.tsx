@@ -271,7 +271,7 @@ function Clock() {
             material: 'liquid',
             params: { variant: 'clear', tone: 'auto', zoom: 0, frost: 1.5, shadow: 0.25, dispersion: 0.6, saturation: 1.4 },
             lightDir: [Math.cos(light), Math.sin(light)],
-            shapes: [{ x: 272, y: 233, width: 337, height: 293, shape: { kind: 'text', text: '9:41', font: '600 100px "Glass Numerals"' } }],
+            shapes: [{ x: 272, y: 233, width: 337, height: 293, shape: { kind: 'text', text: '7:41', font: '600 100px "Glass Numerals"' } }],
           },
         ],
       });

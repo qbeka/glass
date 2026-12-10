@@ -73,7 +73,7 @@ r.render({
 Glass in the shape of text, for clock numerals and headlines:
 
 ```ts
-shapes: [{ x: 280, y: 230, width: 343, height: 293, shape: { kind: 'text', text: '9:41', font: '600 100px "Inter Tight Variable"' } }]
+shapes: [{ x: 280, y: 230, width: 343, height: 293, shape: { kind: 'text', text: '7:41', font: '600 100px "Inter Tight Variable"' } }]
 ```
 
 The root entry exports only the public API. The geometry, optics, colour and motion helpers live in `@qbeka/glass/core` for anyone who wants to build their own renderer.

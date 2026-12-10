@@ -34,7 +34,7 @@ export interface SceneDef {
 }
 
 export const NUMERAL_FONT = '600 100px "Glass Numerals"';
-/** Condensed lock-screen numerals at their natural proportions (ink box of "9:41" in Glass Numerals). */
+/** Condensed lock-screen numerals at their natural proportions (ink box of "7:41" in Glass Numerals). */
 export const NUMERAL_ASPECT = 1.15;
 /** Clear glass tubes: no frost veil, a little colour split and lift (same as the controls clock). */
 export const NUMERAL_PARAMS = { variant: 'clear', zoom: 0, frost: 1.5, dispersion: 0.6, saturation: 1.4 } as const;
@@ -96,7 +96,7 @@ export function scenes(): SceneDef[] {
 /** Closing piece: clock numerals made of clear liquid glass. */
 const numerals: SceneDef = {
   id: 'numerals',
-  label: '9:41',
+  label: '7:41',
   material: 'liquid',
   bare: true,
   bg: { kind: 'photo', id: 'dusk' },
@@ -105,8 +105,8 @@ const numerals: SceneDef = {
     fy: 0.5,
     fw: 0,
     fh: 0.5,
-    text: { text: '9:41', font: NUMERAL_FONT, aspect: NUMERAL_ASPECT },
+    text: { text: '7:41', font: NUMERAL_FONT, aspect: NUMERAL_ASPECT },
     params: NUMERAL_PARAMS,
-    shape: () => ({ kind: 'text', text: '9:41', font: NUMERAL_FONT }),
+    shape: () => ({ kind: 'text', text: '7:41', font: NUMERAL_FONT }),
   }],
 };

@@ -65,7 +65,7 @@ function layers(): GlassLayer[] {
   }
   const w = Number(q.get('gw') ?? 420), h = Number(q.get('gh') ?? 260);
   const kind = q.get('shape') ?? (mat === 'beach' ? 'shard' : 'rect');
-  const shape = kind === 'text' ? { kind: 'text' as const, text: q.get('text') ?? '9:41', font: q.get('font') ?? undefined } : kind === 'shard' ? generateShard({ width: w, height: h, seed: 4 }) : kind === 'circle' ? { kind: 'circle' as const } : kind === 'pill' ? { kind: 'pill' as const } : { kind: 'rect' as const, radius: Number(q.get('r') ?? 56), smooth: 3 };
+  const shape = kind === 'text' ? { kind: 'text' as const, text: q.get('text') ?? '7:41', font: q.get('font') ?? undefined } : kind === 'shard' ? generateShard({ width: w, height: h, seed: 4 }) : kind === 'circle' ? { kind: 'circle' as const } : kind === 'pill' ? { kind: 'pill' as const } : { kind: 'rect' as const, radius: Number(q.get('r') ?? 56), smooth: 3 };
   const params = q.get('p') ? JSON.parse(q.get('p')!) : undefined;
   return [{ material: mat, params, shapes: [{ x: Number(q.get('x') ?? W / 2), y: Number(q.get('y') ?? H / 2), width: w, height: h, shape }] }];
 }

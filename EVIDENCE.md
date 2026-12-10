@@ -81,7 +81,7 @@ The loop seams are exact: the shard positions at frame 0 and at frame N differ b
 
 - `node tests/demo/determinism.mjs` seeks `?film=1` to 0.4, 1.5, 2.3, 4.6, 7.2, 9.4, 11.3 and 14.2 s, then seeks them again in reverse order. All eight frames are byte-identical.
 - `node tests/demo/realtime.mjs`: `window.__filmDone` flips after 15.2 s of real-time playback at 59.0 fps.
-- Timeline: the drops finish merging by 2.0 s, then a wipe. Prism (2.3 to 4.0 s), fluted, rain and smoked follow, at least 1.3 s each. Beach shards are already in flight at 7.9 s. The 9:41 tubes rise from 11.3 s over a darkened dusk, settle by 13.5 s, and the last 1.5 s sweeps the light across them with a slow push-in. No labels are drawn into any frame.
+- Timeline: the drops finish merging by 2.0 s, then a wipe. Prism (2.3 to 4.0 s), fluted, rain and smoked follow, at least 1.3 s each. Beach shards are already in flight at 7.9 s. The 7:41 tubes rise from 11.3 s over a darkened dusk, settle by 13.5 s, and the last 1.5 s sweeps the light across them with a slow push-in. No labels are drawn into any frame.
 - At 390px wide the film letterboxes to the full width (`tests/demo/shots.mjs`, `film-m-*.png`).
 
 ## Console errors

@@ -23,9 +23,9 @@ const BASE = Math.min(W, H * 1.45);
 /* Beats. Wipes are a tall liquid bar sweeping across; the next scene shows behind its trailing edge.
    0 s     Liquid: big clear drops already melting together over the sunset, merged by 2 s
    2.3 s   Materials: prism, fluted, rain, smoked, one hard cut each, at least 1.3 s apiece
-   7.9 s   Beach: shards spring in over the word and keep gliding
-   11.3 s  Hero: glass numerals rise in over a deepened dusk; settled by 13.5 s, then a 1.5 s
-           close in which the light sweeps across the tubes and the sky keeps drifting */
+   7.9 s   Beach: shards spring in over the word and keep gliding while the camera pushes in
+   11.3 s  Hero: glass numerals rise in over a deepened dusk; settled by 13.5 s, while a push-in
+           keeps building to the last frame, the sky pans, and the light sweeps from 12.9 s */
 const B1 = 0;
 const MERGED = 2.0;
 const W1 = [2.0, 2.6] as const;
@@ -38,7 +38,7 @@ const B3 = CUT;
 const W2 = [10.95, 11.65] as const;
 const B4 = 11.3;
 const SETTLE = 13.5;
-const NUMERALS = '9:41';
+const NUMERALS = '7:41';
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeInOut = (x: number) => {
@@ -135,28 +135,38 @@ export function Film() {
     };
 
     const beachShards = (lt: number): Frame => {
-      // Each shard springs in from off-frame (staggered), then keeps gliding slowly so the
-      // whole beat is in motion.
+      // Each shard springs in from off-frame (staggered), then keeps gliding, and the camera
+      // pushes in and drifts the whole time, so the beat never reads as a still.
       const offs = [[-620, -380], [560, -520], [640, 260], [-260, 640]];
       const spin = [0.5, -0.3, 0.35, -0.4];
+      const z = 1 + 0.018 * lt + 0.006 * lt * lt; // push-in that keeps building
+      const camX = -lt * 34; // drift right to left
+      const camY = -lt * 10;
+      const cam = (x: number, y: number): [number, number] => [W / 2 + (x - W / 2) * z + camX, H / 2 + (y - H / 2) * z + camY];
       return {
         bg: bg(bgKey(beach)),
+        bgRect: [W / 2 - (W / 2) * z + camX, H / 2 - (H / 2) * z + camY, W * z, H * z],
         time: lt,
         layers: beach.pieces.map((p, i) => {
-          const w = p.fw * BASE;
-          const h = p.fh * BASE;
+          const w = p.fw * BASE * z;
+          const h = p.fh * BASE * z;
           // already in flight at the cut, so the first frame of the beat is never empty paper
           const k = spring(lt * 0.95 + 0.32 - i * 0.1);
-          const glide = lt - 1.2;
+          const glide = lt - 0.6;
+          const [x, y] = cam(
+            p.fx * W + offs[i][0] * (1 - k) + Math.sin(glide * 0.9 + i * 1.7) * 48 + glide * (i % 2 ? -24 : 24),
+            p.fy * H + offs[i][1] * (1 - k) + Math.cos(glide * 0.8 + i) * 34 - glide * 12,
+          );
           return {
             material: p.material ?? beach.material,
             params: p.params,
+            lightDir: [Math.cos(-2.4 + lt * 0.5), Math.sin(-2.4 + lt * 0.5)],
             shapes: [{
-              x: p.fx * W + offs[i][0] * (1 - k) + Math.sin(glide * 0.55 + i * 1.7) * 26 + glide * (i % 2 ? -7 : 7),
-              y: p.fy * H + offs[i][1] * (1 - k) + Math.cos(glide * 0.45 + i) * 18,
+              x,
+              y,
               width: w,
               height: h,
-              rotation: (p.rot ?? 0) + (1 - k) * spin[i] + Math.sin(glide * 0.35 + i) * 0.035,
+              rotation: (p.rot ?? 0) + (1 - k) * spin[i] + Math.sin(glide * 0.6 + i) * 0.07 + glide * (i % 2 ? 0.02 : -0.02),
               shape: p.shape(w, h),
             }],
           };
@@ -165,27 +175,28 @@ export function Film() {
     };
 
     const hero = (lt: number): Frame => {
-      // Rises and grows in, settles at SETTLE, then the close: the light sweeps across the tubes
-      // (top left round to the right), the numerals keep a slow push-in and the sky keeps drifting
+      // Rises and grows in, settles at SETTLE, and never holds: a push-in that keeps building to
+      // the last frame, a slight lift, the sky panning past, and a light sweep from 12.9 s to the end
+      const END = DURATION - B4;
       const u = Math.min(lt, SETTLE - B4);
       const k = easeOut(u / (SETTLE - B4));
-      const hold = Math.max(0, lt - (SETTLE - B4));
-      const push = 1 + 0.035 * hold;
+      const push = 1 + 0.085 * Math.pow(lt / END, 1.6);
       const h = 720 * lerp(0.82, 1, k) * push;
       const w = h * NUMERAL_ASPECT;
-      const sweep = easeInOut(hold / 1.2);
+      const sweep = easeInOut((lt - (12.9 - B4)) / (DURATION - 12.9));
       const la = lerp(-3.3, -2.3, k) + sweep * 2.6;
-      // The sky pans slowly the whole time, so what the tubes bend keeps moving
-      const pan = lt * 26;
+      const lift = 34 * Math.pow(lt / END, 1.3);
+      // The sky pans the whole time (faster), so what the tubes bend keeps moving
+      const pan = lt * 95;
       return {
         bg: bg('p:dusk-deep'),
-        bgRect: [-120 + pan, -40, W + 240, H + 80],
+        bgRect: [-380 + pan, -70 + lift * 0.4, W + 520, H + 140],
         time: lt,
         layers: [{
           material: 'liquid',
           params: NUMERAL_PARAMS,
           lightDir: [Math.cos(la), Math.sin(la)],
-          shapes: [{ x: W / 2, y: lerp(620, 540, k), width: w, height: h, shape: { kind: 'text', text: NUMERALS, font: NUMERAL_FONT } as ShapeSpec }],
+          shapes: [{ x: W / 2, y: lerp(620, 540, k) - lift, width: w, height: h, shape: { kind: 'text', text: NUMERALS, font: NUMERAL_FONT } as ShapeSpec }],
         }],
       };
     };
