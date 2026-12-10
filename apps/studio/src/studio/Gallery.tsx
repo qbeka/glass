@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { retone, type GlassParams, type MaterialName } from '@qbeka/glass';
-import { Alert, Badge, Button, Card, Dialog, GlassProvider, Input, Menu, NavBar, SearchField, Segmented, Select, Sheet, Slider, Switch, TabBar, Tabs, Toast, Toolbar, ToolbarButton, ToolbarSeparator, Tooltip, Glass } from '@qbeka/glass/ui';
+import { Alert, Badge, Button, Card, Dialog, GlassContainer, GlassProvider, Input, Menu, NavBar, SearchField, Segmented, Select, Sheet, Slider, Switch, TabBar, Tabs, Toast, Toolbar, ToolbarButton, ToolbarSeparator, Tooltip, Glass } from '@qbeka/glass/ui';
 import { materialNames } from '@qbeka/glass';
 import { backgrounds, paintBackground } from '../shared/backgrounds';
 import { changed, INSTALL, jsxProps } from './code';
@@ -32,6 +32,20 @@ const SEARCH_SRC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" 
 const PLUS_SRC = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
   <path d="M8 3v10M3 8h10" />
 </svg>`;
+
+function MergeDemo() {
+  const [apart, setApart] = useState(false);
+  return (
+    <div style={{ display: 'grid', justifyItems: 'center', gap: 18 }}>
+      <GlassContainer style={{ gap: apart ? 30 : 0, transition: 'gap 460ms cubic-bezier(0.34, 1.3, 0.64, 1)' }}>
+        <Button icon size="lg" aria-label="Favourite"><Icon name="heart" /></Button>
+        <Button icon size="lg" aria-label="Share"><Icon name="share" /></Button>
+        <Button icon size="lg" aria-label="Delete"><Icon name="trash" /></Button>
+      </GlassContainer>
+      <Button size="sm" kind="ghost" onClick={() => setApart((a) => !a)}>{apart ? 'Merge' : 'Split'}</Button>
+    </div>
+  );
+}
 
 function AlertDemo() {
   const [open, setOpen] = useState(false);
@@ -415,6 +429,21 @@ const entries: Entry[] = [
     src: `<div style={${ROW_SRC}}>
   <Button icon aria-label="Add">${svgSrc('plus')}</Button>
   <SearchField placeholder="Search" aria-label="Search" style={{ width: 220 }} trailing={${svgSrc('mic')}} />
+</div>`,
+  },
+  {
+    name: 'Merge',
+    fn: 'Melt',
+    state: true,
+    imports: ['GlassContainer', 'Button'],
+    live: () => <MergeDemo />,
+    src: `<div style={{ display: 'grid', justifyItems: 'center', gap: 18 }}>
+  <GlassContainer style={{ gap: open ? 30 : 0, transition: 'gap 460ms cubic-bezier(0.34, 1.3, 0.64, 1)' }}>
+    <Button icon size="lg" aria-label="Favourite">${svgSrc('heart')}</Button>
+    <Button icon size="lg" aria-label="Share">${svgSrc('share')}</Button>
+    <Button icon size="lg" aria-label="Delete">${svgSrc('trash')}</Button>
+  </GlassContainer>
+  <Button size="sm" kind="ghost" onClick={() => setOpen((o) => !o)}>{open ? 'Merge' : 'Split'}</Button>
 </div>`,
   },
   {
