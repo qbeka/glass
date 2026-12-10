@@ -4,6 +4,8 @@ Physically based glass for the web, with a React kit of glass components, a vani
 
 ![Components](docs/components.jpg)
 
+![Liquid components](docs/liquid.jpg)
+
 ![Materials](docs/gallery.png)
 
 ![Studio](docs/studio.jpg)
@@ -39,7 +41,7 @@ Put it over something worth refracting, a photo or busy content, and it bends wh
 
 ## Components
 
-`@qbeka/glass/ui` has `Button`, `Badge`, `Card`, `NavBar`, `TabBar`, `Toolbar`, `Input`, `SearchField`, `Select`, `Switch`, `Slider`, `Segmented`, `Tabs`, `Tooltip`, `Menu`, `Dialog`, `Alert`, `Sheet` and `Toast`. Each takes `material` and a `glass` prop for any other option, and `GlassProvider` sets both for everything inside it, so changing its `material` switches a whole page and every glass cross-fades into the new one.
+`@qbeka/glass/ui` has `Button`, `GlassContainer`, `Badge`, `Card`, `NavBar`, `TabBar`, `Toolbar`, `Input`, `SearchField`, `Select`, `Switch`, `Slider`, `Segmented`, `Tabs`, `Tooltip`, `Menu`, `Dialog`, `Alert`, `Sheet` and `Toast`. Each takes `material` and a `glass` prop for any other option, and `GlassProvider` sets both for everything inside it, so changing its `material` switches a whole page and every glass cross-fades into the new one.
 
 ```tsx
 <Button kind="primary">Deploy</Button>
@@ -51,6 +53,15 @@ Put it over something worth refracting, a photo or busy content, and it bends wh
 ```
 
 Buttons are capsules that swell on press, or round with `icon`, in `primary` (tinted with the accent), `secondary`, `ghost` and `danger`, in three sizes. Press a Segmented or TabBar and the selection lifts into a clear lens that magnifies what it passes and follows your finger, and the Slider thumb magnifies while held. Labels stay legible over mixed backgrounds, since the glass lays a soft scrim over just the parts too bright or too dark for its text. Overlays use a bright, mostly opaque frost so nothing smears behind their text. Switch, Slider, Segmented and Tabs work controlled or uncontrolled, Menu and Tabs take arrow keys, and Dialog and Sheet use the native `<dialog>` so focus and Escape behave. The styles are one class deep, so a stylesheet like the Vite starter's `button {}` rules does not leak in and your own classes still win.
+
+Put pieces in a `GlassContainer` and they share one glass that melts neighbours together as they come within `spacing` px, pressing, moving or resizing included.
+
+```tsx
+<GlassContainer spacing={28}>
+  <Button icon aria-label="Favourite"><HeartIcon /></Button>
+  <Button icon aria-label="Share"><ShareIcon /></Button>
+</GlassContainer>
+```
 
 To glass your own components, wrap them. `asGlass` takes any component that forwards its ref, which covers shadcn and Radix, and keeps its props as they are.
 
