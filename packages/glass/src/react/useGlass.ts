@@ -27,7 +27,8 @@ export function useGlass<T extends HTMLElement = HTMLElement>(options: UseGlassO
   const opts: GlassOptions = { ...glass, source: src, onMove: (x, y) => move.current?.(x, y) };
 
   // Rebuilt when something set at creation changes; everything else goes through update()
-  const mount = `${glass.renderer ?? 'auto'}|${src ? 1 : 0}|${glass.material ?? 'liquid'}|${!!glass.draggable}|${!!glass.interactive}`;
+  // A material change goes through update(), which cross-fades instead of rebuilding
+  const mount = `${glass.renderer ?? 'auto'}|${src ? 1 : 0}|${!!glass.draggable}|${!!glass.interactive}`;
   const key = stable(glass);
 
   useEffect(() => {
