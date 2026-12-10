@@ -256,7 +256,7 @@ class GlassInstance implements GlassHandle {
     el.prepend(this.layerBox);
 
     const P = resolveParams(o.material ?? 'liquid', o);
-    this.elastic = new Elastic(o.material === 'liquid' || !o.material ? 1.06 : 1.03);
+    this.elastic = new Elastic(o.material === 'liquid' || !o.material ? 1.1 : 1.03);
     this.margin = Math.ceil(24 + P.depth * 0.6 + 30 * P.shadow);
 
     this.ro = new ResizeObserver(() => this.measure());
@@ -734,7 +734,7 @@ class GlassInstance implements GlassHandle {
       this.ghost();
       const P = resolveParams(o.material, { ...this.opts, ...o });
       this.margin = Math.ceil(24 + P.depth * 0.6 + 30 * P.shadow);
-      this.elastic = new Elastic(o.material === 'liquid' ? 1.06 : 1.03);
+      this.elastic = new Elastic(o.material === 'liquid' ? 1.1 : 1.03);
     }
     const prevShape = this.opts.shape;
     const prevSeed = this.opts.seed;
