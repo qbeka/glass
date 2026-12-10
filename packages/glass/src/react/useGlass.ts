@@ -48,7 +48,9 @@ export function useGlass<T extends HTMLElement = HTMLElement>(options: UseGlassO
   if (typeof document !== 'undefined') ensureControlReset();
   return useCallback((node: T | null) => {
     // Marked before the first paint, so the zero-specificity button reset applies with no flash
-    if (node) node.setAttribute('data-glass', node.getAttribute('data-glass') ?? '');
+    // A null here is React swapping refs or unmounting; unmounting is handled by the effect cleanup
+    if (!node) return;
+    node.setAttribute('data-glass', node.getAttribute('data-glass') ?? '');
     setEl(node);
   }, []);
 }
