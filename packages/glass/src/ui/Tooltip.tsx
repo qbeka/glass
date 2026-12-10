@@ -1,6 +1,6 @@
 import { Children, cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Glass } from '../react/Glass';
-import { css, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, ensureUiStyles, overlaySurface, useGlassDefaults, type GlassUiProps } from './base';
 
 export interface TooltipProps extends GlassUiProps {
   content: ReactNode;
@@ -22,7 +22,7 @@ export function Tooltip({ content, children, side = 'top', delay = 300, material
   const id = useId();
   const [open, setOpen] = useState(false);
   const timer = useRef(0);
-  const g = useGlassDefaults({ shadow: 0.3, depth: 8 }, { material, glass });
+  const g = overlaySurface(useGlassDefaults({ shadow: 0.25, depth: 3 }, { material, glass }), 0.75);
   useEffect(() => () => clearTimeout(timer.current), []);
   const show = (now: boolean) => {
     clearTimeout(timer.current);

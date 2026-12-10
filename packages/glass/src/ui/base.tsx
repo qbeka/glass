@@ -18,6 +18,27 @@ export function GlassProvider({ children, ...glass }: UseGlassOptions & { childr
   return <Defaults.Provider value={{ ...outer, ...glass }}>{children}</Defaults.Provider>;
 }
 
+/**
+ * Overlays (alerts, sheets, menus, toasts, tooltips) read like system popovers: a bright, mostly
+ * opaque frost with lensing only at the rim, so text and photos behind never smear into dark blobs
+ * under their labels. Smoked glass gets the dark version. Other materials keep their own look and
+ * only get a fixed reading tone, since an overlay often floats over a dimmed page.
+ */
+export function overlaySurface(g: UseGlassOptions, strength = 0.8): UseGlassOptions {
+  const out = { ...g };
+  if (!out.tone || out.tone === 'auto') out.tone = out.material === 'smoked' ? 'dark' : 'light';
+  if (out.material === 'liquid' || out.material === 'frosted' || out.material === 'smoked') {
+    const dark = out.tone === 'dark';
+    out.frost = Math.max(out.frost ?? 0, 30);
+    out.saturation ??= 0.9;
+    out.tint ??= dark ? '#1c1c1e' : '#fbfbfd';
+    out.tintAmount ??= dark ? strength * 0.85 : strength;
+    out.zoom ??= 0;
+    out.dispersion ??= 0.15;
+  }
+  return out;
+}
+
 /** Provider defaults, then the component's own defaults, then the instance's material and glass prop. */
 export function useGlassDefaults(own: UseGlassOptions, p: GlassUiProps): UseGlassOptions {
   const ctx = useContext(Defaults);

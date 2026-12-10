@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Glass } from '../react/Glass';
-import { css, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, ensureUiStyles, overlaySurface, useGlassDefaults, type GlassUiProps } from './base';
 import { Button, type ButtonKind, type ButtonSize } from './Button';
 
 export interface MenuItem {
@@ -21,12 +21,15 @@ export interface MenuProps extends GlassUiProps {
 }
 
 css(`.glass-menu-anchor { position: relative; display: inline-flex; }
-.glass-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 180px; padding: 5px; border-radius: 12px; display: flex; flex-direction: column; transform-origin: 0 0; animation: glass-pop 160ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.glass-menu[data-align=end] { left: auto; right: 0; transform-origin: 100% 0; }
-.glass-menu button { height: 32px; padding: 0 10px; border: 0; margin: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; outline: none; }
+.glass-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 200px; padding: 6px; border-radius: 22px; display: flex; flex-direction: column; transform-origin: 20px -20px; animation: glass-grow 340ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+@keyframes glass-grow { from { scale: 0.2 0.12; translate: 0 -14px; border-radius: 20px; } }
+@media (prefers-reduced-motion: reduce) { .glass-menu { animation: none; } }
+.glass-menu[data-align=end] { left: auto; right: 0; transform-origin: calc(100% - 20px) -20px; }
+.glass-menu button { height: 36px; padding: 0 14px; border: 0; margin: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; outline: none; }
 .glass-menu button:hover, .glass-menu button:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
 .glass-menu button:disabled { opacity: 0.4; cursor: default; background: transparent; }
-.glass-menu button[data-danger] { color: #e5484d; }`);
+.glass-menu button[data-danger] { color: #ff3b30; }
+[data-glass-tone=dark].glass-menu button[data-danger] { color: #ff453a; }`);
 
 /** A button that opens a glass list of actions. Arrow keys move, Enter picks, Escape closes. */
 export function Menu({ label, items, kind = 'secondary', size = 'md', align = 'start', material, glass }: MenuProps) {
@@ -36,7 +39,7 @@ export function Menu({ label, items, kind = 'secondary', size = 'md', align = 's
   const anchor = useRef<HTMLSpanElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLElement>(null);
-  const g = useGlassDefaults({ shadow: 0.35, depth: 10 }, { material, glass });
+  const g = overlaySurface(useGlassDefaults({ shadow: 0.3, depth: 4, refraction: 0.6 }, { material, glass }), 0.82);
   const enabled = () => Array.from(list.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? []);
 
   useEffect(() => {

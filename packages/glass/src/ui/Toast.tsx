@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Glass } from '../react/Glass';
-import { css, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, ensureUiStyles, overlaySurface, useGlassDefaults, type GlassUiProps } from './base';
 
 export interface ToastProps extends GlassUiProps {
   open: boolean;
@@ -21,7 +21,7 @@ css(`.glass-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1000; tra
 /** A brief message along the bottom of the screen, announced politely to screen readers. */
 export function Toast({ open, onOpenChange, children, duration = 4000, action, material, glass }: ToastProps) {
   ensureUiStyles();
-  const g = useGlassDefaults({ shape: 'pill', shadow: 0.45 }, { material, glass });
+  const g = overlaySurface(useGlassDefaults({ shape: 'pill', shadow: 0.35, depth: 5 }, { material, glass }), 0.7);
   useEffect(() => {
     if (!open || !duration) return;
     const t = setTimeout(() => onOpenChange(false), duration);
