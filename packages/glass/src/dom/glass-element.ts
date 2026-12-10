@@ -360,7 +360,9 @@ class GlassInstance implements GlassHandle {
         const img = bgImage(url, resample);
         if (!img.complete) return this.tone ?? 0;
         const fit = cs.backgroundSize === 'contain' ? 'contain' : cs.backgroundSize === 'cover' ? 'cover' : 'fill';
-        const Li = imageLumaUnder(img, node.getBoundingClientRect(), fit, r);
+        // A fixed background is laid out against the viewport, not the element
+        const box = cs.backgroundAttachment.split(',')[0].trim() === 'fixed' ? new DOMRect(0, 0, innerWidth, innerHeight) : node.getBoundingClientRect();
+        const Li = imageLumaUnder(img, box, fit, r);
         if (Li !== null) return Li < 0.18 ? 1 : 0;
       }
       const L = luminanceOfColor(cs.backgroundColor);
