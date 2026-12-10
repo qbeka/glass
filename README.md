@@ -145,6 +145,7 @@ The root entry exports only the public API. The geometry, optics, colour and mot
 | `beach` | Heavy frost, pastel Oklab tint pooling to one side, sparse clustered specks and scratches, and type that burns amber where it meets the edge. Stacked shards go milky, and tints hold over photos |
 | `frosted` | Glassmorphism done in linear light: a calibrated Gaussian blur, saturation, grain and a hairline rim |
 | `fluted` | Reeded glass: each rib is a cylinder lens showing a flipped, squeezed strip of what is behind, with valley shading and one highlight per rib. `scale` sets the rib width |
+| `ribbed` | Ribbed glass: fine horizontal ribs, each a flat-topped lens with a soft groove, over a light frost. `scale` sets the rib height |
 | `prism` | Cut glass: the chamfer is ground into 16 flat facets, each refracting its own copy, with 9-wavelength spectral dispersion and polished facet edges |
 | `dichroic` | Thin-film interference, R(λ) = ½ − ½·cos(2π·2nt·cosθ/λ). The colour sweeps as the light (pointer) moves; complementary colours show over light content, reflected ones over dark |
 | `rain` | Water droplets on frost, each a tiny lens with a clear wake |
@@ -170,7 +171,7 @@ All params are optional and default per material.
 | `light` | Light angle in degrees |
 | `saturation` | Saturation of what is behind |
 | `shadow` | Drop shadow |
-| `scale` | Pattern size for fluted, rain, ice and hammered |
+| `scale` | Pattern size for fluted, ribbed, rain, ice and hammered |
 | `seed` | Seed for shards and patterns |
 | `tone` | `auto`, `light` or `dark` |
 | `variant` | Liquid only: `regular` or `clear` |

@@ -331,6 +331,7 @@ export class GlassRenderer {
     gl.uniform1f(u.uMergeK, shapes.length > 1 ? layer.merge ?? 28 : 0);
 
     gl.uniform1i(u.uMat, L.id);
+    gl.uniform1f(u.uRibAxis, L.ribAxis ?? 0);
     const typeLayer = layer.material === 'liquid' && layer.shapes[0]?.shape?.kind === 'text';
     // glass type is a round tube: a circular cross-section across the whole stroke
     gl.uniform1i(u.uProfile, typeLayer ? 1 : PROFILE_ID[L.profile]);

@@ -37,7 +37,7 @@ const strip = await p.evaluate(() => {
   const lib = document.querySelector('.library');
   return { n: tiles.length, inside: tiles.every((r) => r.left >= s.left - 0.5 && r.right <= s.right + 0.5), overflow: lib.scrollWidth - lib.clientWidth, letters: document.querySelectorAll('.tile canvas').length };
 });
-check(strip.n === 10 && strip.inside && strip.overflow <= 0, `material strip: ${strip.n} tiles fully visible at 1440, overflow ${strip.overflow}px`);
+check(strip.n === 11 && strip.inside && strip.overflow <= 0, `material strip: ${strip.n} tiles fully visible at 1440, overflow ${strip.overflow}px`);
 
 // export defaults
 const sizeOn = await p.locator('[data-panel="export"] [aria-label="size"] [data-on="true"]').textContent();
@@ -77,7 +77,7 @@ const home = await p.evaluate(() => { const s = window.__studio.store.selectedSh
 const regionNow = () => p.evaluate(() => { const r = document.querySelector('.sel').getBoundingClientRect(); return { x: r.x + r.width * 0.2, y: r.y + r.height * 0.25, width: r.width * 0.6, height: r.height * 0.5 }; });
 const shot = async (region) => (await p.screenshot({ clip: region })).toString('base64');
 const diffs = [];
-for (const m of ['liquid', 'frosted', 'fluted', 'prism', 'dichroic', 'rain', 'ice', 'hammered', 'smoked', 'beach']) {
+for (const m of ['liquid', 'frosted', 'fluted', 'ribbed', 'prism', 'dichroic', 'rain', 'ice', 'hammered', 'smoked', 'beach']) {
   // pick from the shard's home spot, so a pick over blank paper can slide it onto the type
   await p.evaluate(([id, home]) => { window.__studio.store.updateShard(id, { x: home.x, y: home.y }); window.__studio.store.set({ selected: id }); }, [selId, home]);
   await p.waitForTimeout(150);

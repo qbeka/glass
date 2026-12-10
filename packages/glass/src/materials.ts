@@ -1,6 +1,6 @@
 import type { ProfileName } from './core/optics';
 
-export type MaterialName = 'liquid' | 'beach' | 'frosted' | 'fluted' | 'prism' | 'dichroic' | 'rain' | 'ice' | 'hammered' | 'smoked';
+export type MaterialName = 'liquid' | 'beach' | 'frosted' | 'fluted' | 'ribbed' | 'prism' | 'dichroic' | 'rain' | 'ice' | 'hammered' | 'smoked';
 
 /** Public, minimal parameters. Every one has a good default per material. */
 export interface GlassParams {
@@ -28,7 +28,7 @@ export interface GlassParams {
   saturation?: number;
   /** Drop shadow 0..1. */
   shadow?: number;
-  /** Pattern scale for fluted, rain and ice, in px. */
+  /** Pattern scale for fluted, ribbed, rain and ice, in px. */
   scale?: number;
   /** Seed for specks, droplets, crackle and shard shapes. */
   seed?: number;
@@ -55,6 +55,8 @@ export interface MaterialLook {
   brightness: number;
   edgeDark: number;
   mergeable: boolean;
+  /** Ribs run across x (0) or y (1). */
+  ribAxis?: number;
 }
 
 export interface MaterialDef {
@@ -116,6 +118,13 @@ export const materials: Record<MaterialName, MaterialDef> = {
     label: 'Fluted',
     defaults: { ...base, tint: '#f4f7f6', tintAmount: 0.06, frost: 1.2, depth: 8, refraction: 1, dispersion: 0.25, rim: 0.7, scale: 40, saturation: 1.1, shadow: 0.2 },
     look: { id: 3, profile: 'circle', ior: 1.5, thickness: 8, gap: 22, milk: 0.05, grain: 0, rimColor: '#ffffff', rimWidth: 1, specular: 0.6, fresnel: 0.08, brightness: 1.03, edgeDark: 0.08, mergeable: false },
+    controls: ['scale', 'refraction', 'frost', 'dispersion', 'rim', 'tint', 'tintAmount'],
+  },
+  ribbed: {
+    name: 'ribbed',
+    label: 'Ribbed',
+    defaults: { ...base, tint: '#f2f5f7', tintAmount: 0.1, frost: 2.4, depth: 8, refraction: 0.8, dispersion: 0.15, rim: 0.6, scale: 14, saturation: 1.05, shadow: 0.2 },
+    look: { id: 3, profile: 'circle', ior: 1.5, thickness: 8, gap: 12, milk: 0.08, grain: 0.02, rimColor: '#ffffff', rimWidth: 1, specular: 0.5, fresnel: 0.08, brightness: 1.03, edgeDark: 0.06, mergeable: false, ribAxis: 1 },
     controls: ['scale', 'refraction', 'frost', 'dispersion', 'rim', 'tint', 'tintAmount'],
   },
   prism: {

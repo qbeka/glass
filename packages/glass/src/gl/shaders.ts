@@ -137,6 +137,7 @@ uniform sampler2D uSdfTex;
 uniform float uMergeK;
 
 uniform int uMat;
+uniform float uRibAxis; // ribs run across x (0, fluted) or y (1, ribbed)
 uniform int uProfile;
 uniform vec3 uTintA;
 uniform vec3 uTintB;
@@ -300,7 +301,7 @@ vec2 drops(vec2 q, float cell, float seed, float density) {
 vec2 micro(vec2 q, float d) {
   float pat = max(uPattern, 2.0);
   if (uMat == 3) { // fluted: convex cylindrical ribs
-    float u = fract(q.x / pat) * 2.0 - 1.0;
+    float u = fract(mix(q.x, q.y, uRibAxis) / pat) * 2.0 - 1.0;
     float rib = 1.0 - u * u;
     return vec2(rib * pat * 0.24, 0.0);
   }
@@ -480,9 +481,10 @@ void main() {
     // the rib, so the image stays continuous inside a rib and breaks only at the valleys.
     vec2 ql = toLocal(0, p);
     float pat = max(uPattern, 2.0);
-    ribU = fract(ql.x / pat) * 2.0 - 1.0;
+    ribU = fract(mix(ql.x, ql.y, uRibAxis) / pat) * 2.0 - 1.0;
     float lens = 1.0 + 1.1 * uRefract;
-    vec2 ribD = rot2(uGeo2[0].z) * vec2(-(0.7 * ribU + 0.3 * ribU * ribU * ribU) * pat * 0.5 * lens, 0.0);
+    float ribA = -(0.7 * ribU + 0.3 * ribU * ribU * ribU) * pat * 0.5 * lens;
+    vec2 ribD = rot2(uGeo2[0].z) * vec2(ribA * (1.0 - uRibAxis), ribA * uRibAxis);
     disp = ribD + disp * band; // keep the outer bezel's own refraction at the edge
   }
   // beach: the thick edge carries what is just outside a little way in, so burnt type floats
@@ -803,7 +805,7 @@ void main() {
     float toValley = pat * 0.5 - ux;            // px to the seam
     float inside = smoothstep(0.0, 2.0, d);
     OVER(vec3(0.0), (pow(abs(ribU), 5.0) * 0.16 + (1.0 - smoothstep(0.0, 0.6 + px, toValley)) * 0.22) * inside);
-    float lx = uLight.x;
+    float lx = mix(uLight.x, uLight.y, uRibAxis);
     float hl = 1.0 - smoothstep(0.0, pat * 0.07 + px, abs(ribU * pat * 0.5 - (-lx) * pat * 0.22));
     OVER(vec3(1.0), hl * 0.32 * uRim * inside);
     float hl2 = 1.0 - smoothstep(0.0, pat * 0.1 + px, abs(ribU * pat * 0.5 - lx * pat * 0.3));

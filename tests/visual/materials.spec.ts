@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-const materials = ['liquid', 'beach', 'frosted', 'fluted', 'prism', 'dichroic', 'rain', 'ice', 'hammered', 'smoked'];
+const materials = ['liquid', 'beach', 'frosted', 'fluted', 'ribbed', 'prism', 'dichroic', 'rain', 'ice', 'hammered', 'smoked'];
 
 async function pixels(page: Page) {
   return page.evaluate(() => {

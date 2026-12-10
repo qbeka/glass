@@ -249,9 +249,10 @@ describe('colour', () => {
 });
 
 describe('materials', () => {
-  it('has 10 materials with complete defaults and unique shader ids', () => {
-    expect(materialNames.length).toBe(10);
-    expect(new Set(materialNames.map((m) => materials[m].look.id)).size).toBe(10);
+  it('has 11 materials with complete defaults and unique looks', () => {
+    expect(materialNames.length).toBe(11);
+    // ribbed shares the reeded lens with fluted, turned a quarter
+    expect(new Set(materialNames.map((m) => `${materials[m].look.id}|${materials[m].look.ribAxis ?? 0}`)).size).toBe(11);
     for (const m of materialNames) {
       const p = resolveParams(m);
       expect(p.frost).toBeGreaterThanOrEqual(0);

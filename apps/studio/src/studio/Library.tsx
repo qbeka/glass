@@ -16,6 +16,7 @@ const TILE_PHOTO: Record<MaterialName, string> = {
   beach: 'tulips',
   frosted: 'tulips',
   fluted: 'palms',
+  ribbed: 'orange',
   prism: 'palms',
   dichroic: 'concrete',
   rain: 'orange',

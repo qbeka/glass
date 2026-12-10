@@ -103,7 +103,7 @@
 }
 
 /* Library */
-.library { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.library { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 10px; width: 100%; }
 .tile {
   display: flex;
   flex-direction: column;
@@ -297,7 +297,7 @@
   .center { aspect-ratio: 16 / 9; }
   .rail.right { border-left: 0; overflow: visible; }
   .bgs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .library { grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 12px; }
+  .library { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 12px; }
 }
 
 /* Components gallery: every kit component live over the chosen background */
