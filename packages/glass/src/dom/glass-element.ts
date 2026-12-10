@@ -103,6 +103,16 @@ function onScroll() {
   schedule();
 }
 
+/**
+ * Reads the backdrop again for every glass with `tone: 'auto'`. Scrolling, resizing and images
+ * loading already do this; call it after you swap what sits behind the glass, such as a new
+ * background image.
+ */
+export function retone() {
+  for (const g of live) g.scrolled();
+  schedule();
+}
+
 function schedule() {
   if (rafId) return;
   rafId = requestAnimationFrame(tick);

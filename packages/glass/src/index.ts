@@ -1,5 +1,5 @@
 // Public surface. Maths, springs and low-level helpers live in '@qbeka/glass/core'.
-export { createGlass } from './dom/glass-element';
+export { createGlass, retone } from './dom/glass-element';
 export type { GlassOptions, GlassHandle, GlassSource, GlassStyle, ShapeOption } from './dom/glass-element';
 export { GlassRenderer, hasWebGL2 } from './gl/renderer';
 export type { GlassLayer, GlassShapeInput, BackgroundInput, RenderOptions } from './gl/renderer';
