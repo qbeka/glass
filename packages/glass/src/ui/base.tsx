@@ -21,12 +21,13 @@ export function GlassProvider({ children, ...glass }: UseGlassOptions & { childr
 /**
  * Overlays (alerts, sheets, menus, toasts, tooltips) read like system popovers: a bright, mostly
  * opaque frost with lensing only at the rim, so text and photos behind never smear into dark blobs
- * under their labels. Smoked glass gets the dark version. Other materials keep their own look and
- * only get a fixed reading tone, since an overlay often floats over a dimmed page.
+ * under their labels. Smoked glass gets the dark version. Other materials keep their own look,
+ * frosted harder, with a fixed reading tone since an overlay often floats over a dimmed page.
  */
 export function overlaySurface(g: UseGlassOptions, strength = 0.8): UseGlassOptions {
   const out = { ...g };
-  if (!out.tone || out.tone === 'auto') out.tone = out.material === 'smoked' ? 'dark' : 'light';
+  // Smoked and dichroic stay deep in colour whatever is behind them, so they carry white text
+  if (!out.tone || out.tone === 'auto') out.tone = out.material === 'smoked' || out.material === 'dichroic' ? 'dark' : 'light';
   if (out.material === 'liquid' || out.material === 'frosted' || out.material === 'smoked') {
     const dark = out.tone === 'dark';
     out.frost = Math.max(out.frost ?? 0, 30);
@@ -35,6 +36,14 @@ export function overlaySurface(g: UseGlassOptions, strength = 0.8): UseGlassOpti
     out.tintAmount ??= dark ? strength * 0.85 : strength;
     out.zoom ??= 0;
     out.dispersion ??= 0.15;
+  } else {
+    // Patterned and tinted glass keeps its look but goes milky enough to read on
+    out.frost = Math.max(out.frost ?? 0, 28);
+    if (out.material === 'beach') out.tintAmount = Math.max(out.tintAmount ?? 0, 0.96);
+    else {
+      out.tint ??= '#f7f8fa';
+      out.tintAmount = Math.max(out.tintAmount ?? 0, 0.66);
+    }
   }
   return out;
 }
