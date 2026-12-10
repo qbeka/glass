@@ -1,26 +1,84 @@
 # glass
 
-Physically based glass for the web: a React component, a vanilla API, a studio and a demo. It has 10 materials, all drawn by one WebGL2 shader using Snell refraction, linear-light blur, dispersion and a specular rim.
+Physically based glass for the web, with a React kit of glass components, a vanilla API and a studio to tune it all
 
-![Material gallery](docs/gallery.png)
+![Components](docs/components.jpg)
 
-![Flat vs glass](docs/demo-compare.png)
+![Materials](docs/gallery.png)
 
-![Studio](docs/studio.png)
+![Studio](docs/studio.jpg)
 
 ## Install
 
-`@qbeka/glass` is not on npm yet. Until it is, pack it from source and install the tarball:
+`@qbeka/glass` is not on npm, so build it from source and install the tarball (about 30 seconds)
 
 ```sh
-git clone https://github.com/qbeka/glass.git && cd glass
-pnpm install
-cd packages/glass && pnpm pack            # builds, then writes qbeka-glass-0.1.0.tgz
-cd /path/to/your-app
-npm install /path/to/glass/packages/glass/qbeka-glass-0.1.0.tgz
+git clone --depth 1 https://github.com/qbeka/glass.git
+cd glass/packages/glass && pnpm install --filter . && pnpm pack
+cd /path/to/your-app && npm install /path/to/glass/packages/glass/qbeka-glass-0.1.0.tgz
 ```
 
-Install the tarball, not the folder. A folder install symlinks the package, and bundlers then resolve a second copy of React from its `node_modules`. React 18 or newer is an optional peer dependency, needed only for `@qbeka/glass/react`.
+Install the tarball rather than the folder, since a folder install symlinks the package and bundlers then find a second copy of React. React 18 or newer is an optional peer, needed for `@qbeka/glass/react` and `@qbeka/glass/ui`.
+
+## Quick start
+
+```tsx
+import { GlassProvider, Card, Switch, Button } from '@qbeka/glass/ui';
+
+export function Settings() {
+  return (
+    <GlassProvider material="liquid">
+      <Card style={{ width: 320 }}>
+        <Switch aria-label="Wi-Fi" defaultChecked />
+        <Button kind="primary">Save</Button>
+      </Card>
+    </GlassProvider>
+  );
+}
+```
+
+Put it over something worth refracting, a photo or busy content, and it bends what is behind it in Chrome, Edge and Arc. The studio copies this for any material and any params.
+
+## Components
+
+`@qbeka/glass/ui` has `Button`, `Badge`, `Card`, `NavBar`, `Input`, `Select`, `Switch`, `Slider`, `Segmented`, `Tabs`, `Tooltip`, `Menu`, `Dialog`, `Sheet` and `Toast`. Each takes `material` and a `glass` prop for any other option, and `GlassProvider` sets both for everything inside it.
+
+```tsx
+<Button kind="primary">Deploy</Button>
+<Button kind="ghost" size="sm">Cancel</Button>
+<Segmented aria-label="Range" options={['Day', 'Week', 'Month']} defaultValue="Week" />
+<Dialog open={open} onOpenChange={setOpen} title="Delete project" footer={<Button kind="danger">Delete</Button>}>
+  Lisbon trip and its 48 photos will be gone for good
+</Dialog>
+```
+
+Buttons come as `primary`, `secondary`, `ghost` and `danger` in three sizes. Switch, Slider, Segmented and Tabs work controlled or uncontrolled, Menu and Tabs take arrow keys, and Dialog and Sheet use the native `<dialog>` so focus and Escape behave. The styles are one class deep, so a stylesheet like the Vite starter's `button {}` rules does not leak in and your own classes still win.
+
+To glass your own components, wrap them. `asGlass` takes any component that forwards its ref, which covers shadcn and Radix, and keeps its props as they are.
+
+```tsx
+import { asGlass, useGlass } from '@qbeka/glass/react';
+import { Button } from '@/components/ui/button';
+
+const GlassButton = asGlass(Button, { material: 'liquid' });
+<GlassButton variant="outline" size="lg" glass={{ frost: 14 }}>Save</GlassButton>
+
+function Panel() {
+  const ref = useGlass<HTMLDivElement>({ material: 'frosted' });
+  return <div ref={ref} className="panel">...</div>;
+}
+```
+
+## Studio
+
+```sh
+pnpm install
+pnpm dev          # http://localhost:5172
+```
+
+The Scene view is a canvas of shards over a photo or type. Components shows every kit component live in the chosen material over the same background, and each cell copies a whole component that renders what it shows. The last cell takes your own HTML and glasses it.
+
+The Tune panel holds the params as drag-anywhere rows, with undo and redo, an A·B compare, a light or dark panel, background upload or a pasted image or page URL, and PNG or MP4 and WebM loop export at 1080p, 1440p or 4K. Code copies as React, HTML, CSS or Tailwind, tokens copy as CSS custom properties plus `createGlass` options, and Share puts the whole state in a link. CSS and Tailwind carry the blur, tint and rim without the refraction, and say so in the snippet.
 
 ## Run
 
@@ -34,7 +92,7 @@ pnpm test:visual  # Playwright: material visuals, GPU/CPU parity, FPS
 
 The tests use local Google Chrome with the GPU on, set in `playwright.config.ts`.
 
-## Use
+## Glass on anything
 
 ```tsx
 import { Glass } from '@qbeka/glass/react';
@@ -50,10 +108,11 @@ import { Glass } from '@qbeka/glass/react';
 With `tone="auto"` (the default) the glass reads what is behind it, goes light or dark, and tells its content: the element gets `data-glass-tone="light|dark"` and `--glass-fg` (`#1a1a1a` or `#ffffff`). Text on the glass takes `--glass-fg` by default (a zero-specificity rule), so labels flip with the glass; use `var(--glass-fg)` for icon fills too.
 
 ```ts
-import { createGlass } from '@qbeka/glass';
+import { createGlass, retone } from '@qbeka/glass';
 
 const glass = createGlass(el, { material: 'rain', shape: 'circle' });
 glass.update({ frost: 4 });
+retone(); // after swapping the background behind the glass
 glass.destroy();
 ```
 
@@ -135,16 +194,6 @@ All params are optional and default per material.
 | Firefox | `css`, same as Safari | `webgl`: full |
 
 Safari and Firefox do not run SVG filters inside `backdrop-filter`, so refracting live DOM is Chromium only. Pass a `source` to get the full look everywhere. Under `prefers-reduced-motion`, springs settle instantly.
-
-## Studio
-
-- Drop a photo, paste an image or page URL, or pick a built-in background and type.
-- Add, drag, rotate and resize shards.
-- Pick a material from the live grid and tweak its params.
-- Export a PNG or a seamless MP4 or WebM loop (1080p by default, 1440p or 4K), or React and HTML code that keeps the exact size and rotation.
-- Works on a 390px phone.
-
-Page URLs are screenshotted locally by a dev-only Playwright endpoint.
 
 ## Film
 

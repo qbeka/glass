@@ -156,3 +156,20 @@ With `tone="auto"` the element gets `data-glass-tone` and `--glass-fg`. On the c
 
 - In WebKit and Firefox the WebGL renders, and the DOM panels with a `source`, run with zero console errors.
 - Headless Playwright WebKit and Firefox do not paint `backdrop-filter` at all, even in a minimal page. The Safari css-path screenshot was therefore taken in real Safari.
+
+## Copied gallery code in a fresh app
+
+Every Components cell was copied from the studio into a new `npm create vite@latest -- --template react-ts` app (React 19, the starter's `index.css` kept) with the packed tarball installed, rendered at the same viewport spot over the same photo and diffed against the studio cell (10 December 2026)
+
+| material | worst cell | mean difference /255 |
+|---|---|---|
+| liquid | Nav bar | 1.46 |
+| beach | Dialog | 1.17 |
+| frosted | Dialog | 1.22 |
+| smoked | Sheet | 1.62 |
+
+The remaining difference is sub-pixel placement of the photo and rim, and the fresh app's console stayed clean.
+
+## Package size
+
+`dist` from `pnpm build`, gzip -9: core renderer chunk 25.6 KB, DOM chunk 8.0 KB, `@qbeka/glass/ui` 7.4 KB on top
