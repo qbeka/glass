@@ -1,14 +1,14 @@
-import { forwardRef, type CSSProperties, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import React, { forwardRef, type CSSProperties, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { Glass } from '../react/Glass';
 import { css, cx, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
 
-css(`.glass-field { display: inline-flex; align-items: center; height: 40px; min-width: 0; border-radius: 10px; padding: 0 12px; gap: 8px; font-size: 14px; }
+css(`.glass-field { display: inline-flex; align-items: center; height: 40px; min-width: 0; border-radius: 20px; padding: 0 16px; gap: 8px; font-size: 14px; }
 .glass-field:focus-within { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: 2px; }
 .glass-field input, .glass-field select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; -webkit-appearance: none; appearance: none; }
 .glass-field input::placeholder { color: inherit; opacity: 0.55; }
 .glass-field select { cursor: pointer; padding-right: 20px; }
 .glass-field select option { color: #0b0b0b; }
-.glass-field .glass-chevron { position: absolute; right: 12px; top: 50%; width: 12px; height: 12px; margin-top: -6px; pointer-events: none; opacity: 0.7; }`);
+.glass-field .glass-chevron { position: absolute; right: 16px; top: 50%; width: 12px; height: 12px; margin-top: -6px; pointer-events: none; opacity: 0.7; }`);
 
 interface Shell extends GlassUiProps {
   /** Goes to the glass wrapper, not the input. */
@@ -44,6 +44,31 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
       <svg className="glass-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 4.5 6 7.5 9 4.5" />
       </svg>
+    </Glass>
+  );
+});
+
+css(`.glass-search { padding-left: 12px; }
+.glass-search > svg { width: 17px; height: 17px; flex: none; opacity: 0.6; }
+.glass-search input::-webkit-search-cancel-button { -webkit-appearance: none; }`);
+
+export interface SearchFieldProps extends InputProps {
+  /** Something at the end of the field, such as a microphone button */
+  trailing?: React.ReactNode;
+}
+
+/** A capsule search field with a magnifier, on glass. */
+export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(function SearchField({ material, glass, className, style, trailing, ...rest }, ref) {
+  ensureUiStyles();
+  const opts = useGlassDefaults({ shape: 'pill', shadow: 0.15 }, { material, glass });
+  return (
+    <Glass as="label" className={cx('glass-ui', 'glass-field', 'glass-search', className)} style={style} {...opts}>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.6" />
+        <path d="m10.5 10.5 3.2 3.2" />
+      </svg>
+      <input ref={ref} type="search" {...rest} />
+      {trailing}
     </Glass>
   );
 });
