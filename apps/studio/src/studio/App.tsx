@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { beachPalette, type MaterialName } from '@qbeka/glass';
 import { Library } from './Library';
-import { Inspector } from './Inspector';
+import { Inspector, useImageFile } from './Inspector';
+import { Gallery } from './Gallery';
+import { loadPreset } from './share';
 import { Stage, stageApi } from './Stage';
 import { exportLoop, exportPNG, reactSnippet, htmlSnippet } from './export';
 import { SCENE_H, SCENE_W, makeShard, poseAt, store, useScene, type Shard, type ShardKind } from './state';
@@ -51,9 +53,20 @@ export function App() {
   const st = useScene();
 
   useEffect(() => {
+    const url = loadPreset();
+    if (url) {
+      // A shared link with a background URL: load it the same way the panel does
+      fetch(url)
+        .then((r) => r.blob())
+        .then((b) => useImageFile(new File([b], url)))
+        .catch(() => undefined);
+    }
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || store.state.view !== 'scene' || t.closest('.tune, dialog')) return;
       const s = store.selectedShard();
       if (e.key === 'n' || e.key === 'a') addShard();
       else if (e.key === 'Backspace' || e.key === 'Delete') removeSelected();
@@ -109,24 +122,44 @@ export function App() {
     <div className="app">
       <header className="top">
         <h1>glass</h1>
+        <nav className="views" aria-label="View">
+          <button aria-current={st.view === 'scene' ? 'page' : undefined} onClick={() => store.set({ view: 'scene' })}>
+            Scene
+          </button>
+          <button aria-current={st.view === 'components' ? 'page' : undefined} onClick={() => store.set({ view: 'components', selected: null })}>
+            Components
+          </button>
+        </nav>
         <div className="tools">
-          <button className="btn" onClick={() => addShard()}>
-            Add shard
-          </button>
-          <button className="btn" onClick={() => store.set({ playing: !st.playing })} aria-pressed={st.playing}>
-            {st.playing ? 'Pause' : 'Play'}
-          </button>
-          <button className="btn" onClick={removeSelected} disabled={!st.selected}>
-            Delete
-          </button>
+          {st.view === 'scene' && (
+            <>
+              <button className="btn" onClick={() => addShard()}>
+                Add shard
+              </button>
+              <button className="btn" onClick={() => store.set({ playing: !st.playing })} aria-pressed={st.playing}>
+                {st.playing ? 'Pause' : 'Play'}
+              </button>
+              <button className="btn" onClick={removeSelected} disabled={!st.selected}>
+                Delete
+              </button>
+            </>
+          )}
         </div>
       </header>
-      <main className="center">
-        <Stage />
-      </main>
-      <nav className="strip" aria-label="Materials">
-        <Library onPick={pick} />
-      </nav>
+      {st.view === 'scene' ? (
+        <>
+          <main className="center">
+            <Stage />
+          </main>
+          <nav className="strip" aria-label="Materials">
+            <Library onPick={pick} />
+          </nav>
+        </>
+      ) : (
+        <main className="center components">
+          <Gallery />
+        </main>
+      )}
       <Inspector />
     </div>
   );

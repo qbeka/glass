@@ -40,10 +40,10 @@ const strip = await p.evaluate(() => {
 check(strip.n === 10 && strip.inside && strip.overflow <= 0, `material strip: ${strip.n} tiles fully visible at 1440, overflow ${strip.overflow}px`);
 
 // export defaults
-const sizeOn = await p.locator('[data-panel="export"] [aria-label="Size"] .on').textContent();
+const sizeOn = await p.locator('[data-panel="export"] [aria-label="size"] [data-on="true"]').textContent();
 check(sizeOn === '1080p', `export size defaults to ${sizeOn}`);
-const labels = await p.locator('[data-panel="export"] .labelled > span').allTextContents();
-check(labels.join(',') === 'Size,Loop,Code', `export rows labelled: ${labels.join(', ')}`);
+const labels = await p.locator('[data-panel="export"] .tune-row > .tune-k').allTextContents();
+check(labels.join(',') === 'size,loop,length', `export rows labelled: ${labels.join(', ')}`);
 
 const at = (x, y) => [c.x + (x / 1920) * c.width, c.y + (y / 1080) * c.height];
 // select the blue shard (dips under the bottom of the wordmark, over the photo band)
@@ -52,9 +52,9 @@ await p.mouse.click(x, y);
 await p.waitForTimeout(300);
 await p.screenshot({ path: `${out}/st-selected.png` });
 
-// inspector labels are the API param names in title case
-const API_LABELS = new Set(['Tint', 'Tint amount', 'Frost', 'Refraction', 'Depth', 'Dispersion', 'Rim', 'Specks', 'Zoom', 'Saturation', 'Scale', 'Shadow', 'Light']);
-const panelLabels = await p.evaluate(() => [...document.querySelectorAll('.rail.right .panel:first-child .slider-row > span:first-child, .rail.right .panel:first-child .field > span')].map((e) => e.textContent));
+// inspector rows are the API param names, spaced and lowercase (tintAmount reads "tint amount")
+const API_LABELS = new Set(['shape', 'variant', 'tint', 'tint from', 'tint to', 'tint amount', 'frost', 'refraction', 'depth', 'dispersion', 'rim', 'specks', 'zoom', 'saturation', 'scale', 'shadow', 'light']);
+const panelLabels = await p.evaluate(() => [...document.querySelectorAll('[data-panel="shard"] .tune-k')].map((e) => e.textContent));
 const bad = panelLabels.filter((l) => !API_LABELS.has(l));
 check(panelLabels.length > 4 && bad.length === 0, `inspector labels match the API: ${panelLabels.join(', ')}${bad.length ? ' (bad: ' + bad.join(', ') + ')' : ''}`);
 
@@ -151,15 +151,15 @@ const clip = await p.evaluate(() => {
   const sel = document.querySelector('.sel').getBoundingClientRect();
   const stage = document.querySelector('.stage');
   const st = stage.getBoundingClientRect();
-  const insp = document.querySelector('.rail.right').getBoundingClientRect();
+  const insp = document.querySelector('.tune-panel').getBoundingClientRect();
   // The overlay may extend past the stage box, but the stage clips it
   const clips = getComputedStyle(stage).overflow === 'hidden';
   // Probe the pixel stack at a point inside the inspector next to the edge
   const probe = document.elementFromPoint(insp.left + 6, Math.min(insp.bottom - 6, Math.max(insp.top + 6, sel.top + sel.height / 2)));
-  return { clips, selRight: sel.right, stageRight: st.right, probeInRail: !!probe?.closest('.rail.right') };
+  return { clips, selRight: sel.right, stageRight: st.right, probeInRail: !!probe?.closest('.tune-panel') };
 });
 check(clip.clips && clip.probeInRail, `selection clipped to the stage (overlay right ${Math.round(clip.selRight)}, stage right ${Math.round(clip.stageRight)})`);
-await p.screenshot({ path: `${out}/st-edge.png`, clip: { x: 1440 - 288 - 360, y: 52, width: 560, height: 600 } });
+await p.screenshot({ path: `${out}/st-edge.png`, clip: { x: 1440 - 316 - 360, y: 52, width: 560, height: 600 } });
 
 // switch material to liquid, then rotate it a little so the code check covers rotation
 await p.click('[data-material="liquid"]');
@@ -221,15 +221,15 @@ await p.click('[data-material="rain"]'); await p.waitForTimeout(400);
 await p.screenshot({ path: `${out}/st-rain.png` });
 
 // URL: an image URL and a page URL (the page goes straight to the local screenshot endpoint)
-const urlInput = p.locator('input[aria-label="URL"]');
+const urlInput = p.locator('input[aria-label="Background URL"]');
 for (const [tag, url] of [['image', `${BASE}/bg/dusk.jpg`], ['page', `${BASE}/lab/dom.html`]]) {
   const before = errs.length;
   await p.evaluate(() => window.__studio.store.set({ background: 'type', bgVersion: window.__studio.store.state.bgVersion + 1 }));
   await urlInput.fill(url);
-  await p.click('form.url button');
+  await urlInput.press('Enter');
   const ok = await p.waitForFunction((label) => window.__studio.store.state.background === 'custom' && window.__studio.store.state.customLabel === label, url, { timeout: 30000 }).then(() => true, () => false);
   await p.waitForTimeout(900);
-  const shown = await p.evaluate(() => document.querySelector('.err')?.textContent ?? '');
+  const shown = await p.evaluate(() => document.querySelector('.tune-note')?.textContent ?? '');
   check(ok && errs.length === before, `URL ${tag} loads with no console errors${shown ? ' (' + shown + ')' : ''}`);
   await p.screenshot({ path: `${out}/st-url-${tag}.png` });
 }
@@ -239,8 +239,8 @@ await p.keyboard.press('Escape');
 await p.click('[data-export="loop"]');
 await p.waitForTimeout(500);
 await p.screenshot({ path: `${out}/st-export.png` });
-await p.waitForSelector('.note', { timeout: 60000 });
-const note = await p.locator('.note').textContent();
+await p.waitForFunction(() => /fps/.test(document.querySelector('.tune-status')?.textContent ?? ''), null, { timeout: 60000 });
+const note = await p.locator('.tune-status').textContent();
 check(/1920 × 1080/.test(note), `default loop export: ${note}`);
 await p.screenshot({ path: `${out}/st-export-done.png` });
 await p.close();
