@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 test('README snippets render cleanly in a bare page', async ({ page }) => {
   const readme = readFileSync('README.md', 'utf8');
   const lab = readFileSync('apps/studio/lab/readme.tsx', 'utf8');
-  const block = readme.match(/```tsx\n([\s\S]*?)```/)![1];
+  const block = [...readme.matchAll(/```tsx\n([\s\S]*?)```/g)].map((m) => m[1]).find((b) => b.includes('<Glass '))!;
   const lines = block.split('\n').filter((l) => l.startsWith('<Glass'));
   expect(lines.length).toBeGreaterThanOrEqual(4);
   for (const l of lines) expect(lab, `README line missing from the bare page: ${l}`).toContain(l);
