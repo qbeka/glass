@@ -36,7 +36,17 @@ export interface SceneState {
   loopSeconds: number;
   /** Bumps whenever the background must be repainted. */
   bgVersion: number;
+  /** A URL for the custom background (object URL for uploads), for DOM backgrounds. */
+  customUrl: string;
+  view: 'scene' | 'components';
+  /** Material and params every component in the gallery uses. */
+  kit: { material: MaterialName; params: GlassParams };
 }
+
+/** The part of the state that undo, redo and A·B compare restore. */
+type Snap = Pick<SceneState, 'shards' | 'background' | 'text' | 'customImage' | 'customLabel' | 'customUrl' | 'kit'>;
+const snap = (s: SceneState): Snap => ({ shards: s.shards, background: s.background, text: s.text, customImage: s.customImage, customLabel: s.customLabel, customUrl: s.customUrl, kit: s.kit });
+const TRACKED = ['shards', 'background', 'text', 'customImage', 'kit'] as const;
 
 let nextId = 1;
 const id = () => `s${nextId++}`;
@@ -199,7 +209,17 @@ class Store {
     playing: false,
     loopSeconds: 6,
     bgVersion: 1,
+    customUrl: '',
+    view: 'scene',
+    kit: { material: 'liquid', params: {} },
   };
+  past: Snap[] = [];
+  future: Snap[] = [];
+  /** A·B compare: which side is showing, and the other side's state. */
+  ab: 'A' | 'B' | null = null;
+  private other: Snap | null = null;
+  private before: Snap | null = null;
+  private timer = 0;
   private ls = new Set<Listener>();
   /** Changes that only move shards (no React re-render needed for every frame). */
   version = 0;
@@ -208,12 +228,69 @@ class Store {
     return () => this.ls.delete(l);
   };
   get = () => this.state;
+  /** Called before a tracked change. A burst of changes (a drag) becomes one undo step. */
+  private track() {
+    if (!this.before) this.before = snap(this.state);
+    clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => this.flush(), 350);
+  }
+  private flush() {
+    clearTimeout(this.timer);
+    if (!this.before) return;
+    this.past.push(this.before);
+    if (this.past.length > 200) this.past.shift();
+    this.future = [];
+    this.before = null;
+    this.ls.forEach((l) => l());
+  }
+  private restore(s: Snap) {
+    const bg = s.background !== this.state.background || s.text !== this.state.text || s.customImage !== this.state.customImage;
+    const selected = s.shards.some((x) => x.id === this.state.selected) ? this.state.selected : null;
+    this.state = { ...this.state, ...s, selected, bgVersion: this.state.bgVersion + (bg ? 1 : 0) };
+    this.version++;
+    this.ls.forEach((l) => l());
+  }
+  undo() {
+    this.flush();
+    const s = this.past.pop();
+    if (!s) return;
+    this.future.push(snap(this.state));
+    this.restore(s);
+  }
+  redo() {
+    this.flush();
+    const s = this.future.pop();
+    if (!s) return;
+    this.past.push(snap(this.state));
+    this.restore(s);
+  }
+  /** Starts a compare (the current state becomes A, editing goes on in B), flips sides, or clears it. */
+  compare(clear = false) {
+    this.flush();
+    if (clear || (this.ab && !this.other)) {
+      this.ab = null;
+      this.other = null;
+    } else if (!this.ab) {
+      this.other = snap(this.state);
+      this.ab = 'B';
+    } else {
+      const cur = snap(this.state);
+      const o = this.other!;
+      this.other = cur;
+      this.ab = this.ab === 'A' ? 'B' : 'A';
+      this.restore(o);
+      return;
+    }
+    this.ls.forEach((l) => l());
+  }
   set(patch: Partial<SceneState>) {
+    if (TRACKED.some((k) => k in patch && patch[k] !== this.state[k])) this.track();
     this.state = { ...this.state, ...patch };
     this.version++;
     this.ls.forEach((l) => l());
   }
   updateShard(id: string, patch: Partial<Shard>, notify = true) {
+    this.track();
     const shards = this.state.shards.map((s) => (s.id === id ? { ...s, ...patch } : s));
     if (notify) this.set({ shards });
     else {
@@ -238,4 +315,11 @@ export function paramValue(s: Shard, key: keyof GlassParams): unknown {
 
 export function defaultsFor(m: MaterialName) {
   return materials[m].defaults;
+}
+
+/** Re-renders when undo, redo or A·B availability changes. */
+export function useHistory() {
+  const key = useSyncExternalStore(store.subscribe, () => `${store.past.length}|${store.future.length}|${store.ab ?? ''}`);
+  const [p, f, ab] = key.split('|');
+  return { canUndo: +p > 0, canRedo: +f > 0, ab: (ab || null) as 'A' | 'B' | null };
 }
