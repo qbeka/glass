@@ -1,6 +1,6 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react';
+import { forwardRef, useContext, type ButtonHTMLAttributes } from 'react';
 import { Glass } from '../react/Glass';
-import { css, cx, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, cx, ensureUiStyles, InContainer, useGlassDefaults, type GlassUiProps } from './base';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -41,5 +41,7 @@ const kinds: Record<ButtonKind, Record<string, unknown>> = {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ kind = 'secondary', size = 'md', shape = 'capsule', icon, material, glass, className, type = 'button', ...rest }, ref) {
   ensureUiStyles();
   const opts = useGlassDefaults({ interactive: true, ...(shape === 'capsule' ? { shape: 'pill' } : {}), ...kinds[kind] }, { material, glass });
+  // In a GlassContainer the container draws one merged glass, so this is a plain button on it
+  if (useContext(InContainer)) return <button ref={ref} className={cx('glass-ui', 'glass-button', className)} data-glass-item="" data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...({ type, ...rest } as object)} />;
   return <Glass as="button" ref={ref as never} className={cx('glass-ui', 'glass-button', className)} data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...opts} {...({ type, ...rest } as object)} />;
 });

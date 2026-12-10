@@ -12,6 +12,8 @@ export { NavBar } from './NavBar';
 export type { NavBarProps } from './NavBar';
 export { Input, Select, SearchField } from './Field';
 export type { InputProps, SelectProps, SearchFieldProps } from './Field';
+export { GlassContainer } from './GlassContainer';
+export type { GlassContainerProps } from './GlassContainer';
 export { Toolbar, ToolbarButton, ToolbarSeparator } from './Toolbar';
 export type { ToolbarProps, ToolbarButtonProps } from './Toolbar';
 export { TabBar } from './TabBar';

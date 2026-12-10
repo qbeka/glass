@@ -12,6 +12,9 @@ export interface GlassUiProps {
 
 const Defaults = createContext<UseGlassOptions>({});
 
+/** True inside a GlassContainer: kit pieces then draw no glass of their own and the container draws one merged glass for all of them. */
+export const InContainer = createContext(false);
+
 /** Sets the material and glass options for every kit component inside it. */
 export function GlassProvider({ children, ...glass }: UseGlassOptions & { children?: ReactNode }) {
   const outer = useContext(Defaults);
