@@ -13,14 +13,14 @@ export interface DialogProps extends Omit<HTMLAttributes<HTMLDialogElement>, 'ti
 
 css(`.glass-dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px; margin: auto; border: 0; border-radius: 22px; background: transparent; color: var(--glass-fg, inherit); overflow: visible; }
 .glass-dialog[open] { display: flex; flex-direction: column; gap: 10px; animation: glass-dialog-in 220ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-.glass-dialog::backdrop { background: rgba(0, 0, 0, 0.18); animation: glass-fade 200ms ease-out both; }
+.glass-dialog::backdrop { background: rgba(0, 0, 0, 0.22); animation: glass-fade 200ms ease-out both; }
 .glass-dialog h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.012em; line-height: 22px; }
 .glass-dialog-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .glass-sheet { width: min(560px, calc(100vw - 16px)); margin: auto auto 8px; border-radius: 28px; padding: 26px 24px 24px; }
 .glass-sheet[open] { animation-name: glass-sheet-in; animation-duration: 280ms; }
 .glass-sheet::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: currentColor; opacity: 0.25; }
-@keyframes glass-dialog-in { from { opacity: 0; scale: 0.96; } }
-@keyframes glass-sheet-in { from { translate: 0 40px; opacity: 0; } }
+@keyframes glass-dialog-in { from { scale: 0.96; translate: 0 6px; } }
+@keyframes glass-sheet-in { from { translate: 0 100%; } }
 @keyframes glass-fade { from { opacity: 0; } }`);
 
 function useModal(open: boolean, onOpenChange: (o: boolean) => void) {
@@ -49,6 +49,14 @@ function make(kind: 'dialog' | 'sheet') {
     const id = useId();
     const m = useModal(open, onOpenChange);
     const g = useGlassDefaults({ shadow: 0.5, depth: kind === 'sheet' ? 22 : 18 }, { material, glass });
+    // A modal sits in the top layer over a dimmed page, which tone sampling cannot see: pick a
+    // reading tone from the material instead (dark for smoked glass, light for the rest)
+    if (!g.tone || g.tone === 'auto') g.tone = g.material === 'smoked' ? 'dark' : 'light';
+    if (g.material === 'liquid' && g.tone === 'light') {
+      g.frost ??= 18;
+      g.tint ??= '#ffffff';
+      g.tintAmount ??= 0.5;
+    }
     return (
       <Glass as="dialog" ref={mergeRefs(ref, m.ref) as never} className={cx('glass-ui', 'glass-dialog', kind === 'sheet' && 'glass-sheet', className)} aria-labelledby={title ? id : undefined} onClick={m.onClick as never} {...({ onClose: m.onClose } as object)} {...g} {...(rest as object)}>
         {title && <h2 id={id}>{title}</h2>}
