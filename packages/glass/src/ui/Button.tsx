@@ -1,6 +1,6 @@
 import React, { forwardRef, useContext, type ButtonHTMLAttributes } from 'react';
 import { Glass } from '../react/Glass';
-import { css, cx, ensureUiStyles, InContainer, useGlassDefaults, type GlassUiProps } from './base';
+import { css, cx, ensureUiStyles, sysClass, InContainer, useGlassDefaults, type GlassUiProps } from './base';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -59,7 +59,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const opts = useGlassDefaults({ interactive: true, frost: 6, depth: Math.round(h * 0.24), zoom: 0, dispersion: 0.2, rim: 0.7, saturation: 1.6, shadow: 0.12, ...(shape === 'capsule' ? { shape: 'pill' } : {}), ...kinds[kind] }, { material, glass });
   // In a GlassContainer the container draws one merged glass, so this is a plain button on it
   if (useContext(InContainer)) return <button ref={ref} className={cx('glass-ui', 'glass-button', className)} data-glass-item="" data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...({ type, ...rest } as object)} />;
-  const sys = opts.material === 'liquid' || opts.material === undefined;
+  const sys = !!sysClass(opts);
   // Other materials take the accent as a tint
   const look = !sys && kind === 'primary' && !glass?.tint ? { ...opts, tint: ['#0a84ff', '#0077ed'], tintAmount: 0.82 } : opts;
   const track = (e: React.PointerEvent<HTMLButtonElement>) => {
