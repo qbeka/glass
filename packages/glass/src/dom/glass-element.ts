@@ -209,6 +209,15 @@ function luminanceOfColor(c: string): number | null {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
+/** Rough luminance of a CSS gradient: the mean of its colour stops, or null when it has none. */
+function luminanceOfGradient(bg: string): number | null {
+  if (!bg.includes('gradient(')) return null;
+  const stops = bg.match(/rgba?\([^)]+\)/g);
+  if (!stops) return null;
+  const ls = stops.map((c) => luminanceOfColor(c.replace(/,\s*0?\.\d+\)$/, ')'))).filter((v): v is number => v !== null);
+  return ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : null;
+}
+
 class GlassInstance implements GlassHandle {
   renderer: RendererKind;
   opts: GlassOptions;
@@ -458,6 +467,8 @@ class GlassInstance implements GlassHandle {
         const Li = imageLumaUnder(img, box, fit, r);
         if (Li !== null) return Li;
       }
+      const Lg = luminanceOfGradient(cs.backgroundImage);
+      if (Lg !== null) return Lg;
       const Lc = luminanceOfColor(cs.backgroundColor);
       if (Lc !== null) return Lc;
     }
