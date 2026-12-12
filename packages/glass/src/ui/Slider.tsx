@@ -1,6 +1,6 @@
 import { forwardRef, useState, type CSSProperties, type InputHTMLAttributes } from 'react';
 import { Glass } from '../react/Glass';
-import { css, cx, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, cx, ensureUiStyles, sysClass, useGlassDefaults, type GlassUiProps } from './base';
 
 export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange' | 'type' | 'className' | 'style'>, GlassUiProps {
   value?: number;
@@ -31,13 +31,13 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   const [held, setHeld] = useState(false);
   const v = value ?? own;
   const p = max > min ? (v - min) / (max - min) : 0;
-  const thumb = useGlassDefaults({ shape: 'pill', variant: held ? 'clear' : 'regular', tint: '#ffffff', tintAmount: held ? 0 : 0.92, zoom: held ? 0.25 : 0, depth: held ? 9 : 3, shadow: 0.16, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
+  const thumb = useGlassDefaults({ shape: 'pill', variant: held ? 'clear' : 'regular', zoom: held ? 0.25 : 0, depth: held ? 9 : 3, shadow: 0, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
   return (
     <span className={cx('glass-ui', 'glass-slider', className)} style={style} data-held={held || undefined}>
       <span className="glass-slider-track">
         <span className="glass-slider-fill" style={{ width: `calc(19px + ${p} * (100% - 38px))`, background: accent }} />
       </span>
-      <Glass as="span" className="glass-slider-thumb" style={{ left: `calc(${p} * (100% - 38px))` }} {...thumb} />
+      <Glass as="span" className={cx('glass-slider-thumb', 'glass-knob', sysClass(thumb))} style={{ left: `calc(${p} * (100% - 38px))` }} {...thumb} />
       <input
         ref={ref}
         type="range"

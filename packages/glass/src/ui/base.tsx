@@ -52,6 +52,9 @@ export function overlaySurface(g: UseGlassOptions, strength = 0.8): UseGlassOpti
 }
 
 /** Provider defaults, then the component's own defaults, then the instance's material and glass prop. */
+/** The class that adds the system veil and edge, which only the liquid material wears. */
+export const sysClass = (o: UseGlassOptions) => (o.material === 'liquid' ? 'glass-sys' : undefined);
+
 export function useGlassDefaults(own: UseGlassOptions, p: GlassUiProps): UseGlassOptions {
   const ctx = useContext(Defaults);
   // Kit surfaces sit lightly at rest, with a far fainter shadow than a free-floating glass panel
@@ -102,6 +105,13 @@ css(`.glass-sys > div[aria-hidden] { z-index: -2 !important; }
 .glass-sys[data-glass-tone=dark] { --glass-veil: rgba(255, 255, 255, 0.06); --glass-edge-hi: 0.2; --glass-edge-lo: 0.25; }
 .glass-sys[data-glass-tone=dark] { color: #fff; }
 .glass-sys[data-glass-tone=light] { color: #000; }`);
+
+// Switch and slider knobs are solid white with a small drop shadow, and turn to clear glass while held
+css(`.glass-knob.glass-sys { --glass-veil: #fff; }
+.glass-knob.glass-sys::before { box-shadow: 0 2px 7px rgba(0, 0, 0, 0.14), 0 0.5px 1.5px rgba(0, 0, 0, 0.12); transition: background-color 200ms, box-shadow 200ms; }
+[data-held] > .glass-knob.glass-sys { --glass-veil: rgba(255, 255, 255, 0.06); }
+[data-held] > .glass-knob.glass-sys::before { box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(255, 255, 255, 0.45), 0 4px 12px rgba(0, 0, 0, 0.12); }
+@media (prefers-reduced-motion: reduce) { .glass-knob.glass-sys::before { transition: none; } }`);
 
 css(`.glass-ui { box-sizing: border-box; font-family: inherit; color: var(--glass-fg, inherit); -webkit-font-smoothing: antialiased; }
 .glass-ui *, .glass-ui *::before, .glass-ui *::after { box-sizing: border-box; }
