@@ -29,7 +29,7 @@ css(`.glass-button { height: 44px; padding: 0 18px; border-radius: 22px; font-si
 .glass-button[data-icon][data-size=sm] svg { width: 18px; height: 18px; }
 .glass-button[data-kind=primary], .glass-button[data-kind=primary][data-glass-tone] { color: #fff; font-weight: 600; --glass-veil: color-mix(in srgb, var(--glass-accent, #0a84ff) 84%, transparent); --glass-edge-hi: 0.5; --glass-edge-lo: 0.06; }
 .glass-button[data-kind=danger][data-glass-tone] { color: #ff3b30; }
-.glass-button[data-kind=danger][data-glass-tone=dark] { color: #ff453a; }
+.glass-button[data-kind=danger][data-glass-tone=dark] { color: #ff6961; }
 .glass-button[data-kind=ghost]::before { opacity: 0; }
 .glass-button[data-kind=ghost]:hover::before { opacity: 1; }
 .glass-button:disabled { opacity: 1; cursor: not-allowed; }
