@@ -1,8 +1,8 @@
 import React, { forwardRef, type CSSProperties, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 import { Glass } from '../react/Glass';
-import { css, cx, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, cx, ensureUiStyles, sysClass, useGlassDefaults, type GlassUiProps } from './base';
 
-css(`.glass-field { display: inline-flex; align-items: center; height: 40px; min-width: 0; border-radius: 20px; padding: 0 16px; gap: 8px; font-size: 14px; }
+css(`.glass-field { display: inline-flex; align-items: center; height: 44px; min-width: 0; border-radius: 22px; padding: 0 16px; gap: 8px; font-size: 17px; letter-spacing: -0.022em; box-sizing: border-box; }
 .glass-field:focus-within { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: 2px; }
 .glass-field input, .glass-field select { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; -webkit-appearance: none; appearance: none; }
 .glass-field input::placeholder { color: inherit; opacity: 0.55; }
@@ -24,7 +24,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ m
   ensureUiStyles();
   const opts = useGlassDefaults({ shadow: 0.15 }, { material, glass });
   return (
-    <Glass as="label" className={cx('glass-ui', 'glass-field', className)} style={style} {...opts}>
+    <Glass as="label" className={cx('glass-ui', 'glass-field', sysClass(opts), className)} style={style} {...opts}>
       <input ref={ref} {...rest} />
     </Glass>
   );
@@ -37,7 +37,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   ensureUiStyles();
   const opts = useGlassDefaults({ shadow: 0.15 }, { material, glass });
   return (
-    <Glass as="label" className={cx('glass-ui', 'glass-field', className)} style={style} {...opts}>
+    <Glass as="label" className={cx('glass-ui', 'glass-field', sysClass(opts), className)} style={style} {...opts}>
       <select ref={ref} {...rest}>
         {children}
       </select>
@@ -48,8 +48,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   );
 });
 
-css(`.glass-search { padding-left: 12px; }
-.glass-search > svg { width: 17px; height: 17px; flex: none; opacity: 0.6; }
+css(`.glass-search { padding-left: 13px; gap: 6px; }
+.glass-search > svg { width: 19px; height: 19px; flex: none; opacity: 0.6; }
 .glass-search input::-webkit-search-cancel-button { -webkit-appearance: none; }`);
 
 export interface SearchFieldProps extends InputProps {
@@ -62,7 +62,7 @@ export const SearchField = forwardRef<HTMLInputElement, SearchFieldProps>(functi
   ensureUiStyles();
   const opts = useGlassDefaults({ shape: 'pill', shadow: 0.15 }, { material, glass });
   return (
-    <Glass as="label" className={cx('glass-ui', 'glass-field', 'glass-search', className)} style={style} {...opts}>
+    <Glass as="label" className={cx('glass-ui', 'glass-field', 'glass-search', sysClass(opts), className)} style={style} {...opts}>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
         <circle cx="7" cy="7" r="4.6" />
         <path d="m10.5 10.5 3.2 3.2" />
