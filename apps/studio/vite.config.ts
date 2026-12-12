@@ -35,6 +35,7 @@ export default defineConfig({
         parity: resolve(__dirname, 'lab/parity.html'),
         readme: resolve(__dirname, 'lab/readme.html'),
         wrap: resolve(__dirname, 'lab/wrap.html'),
+        buttons: resolve(__dirname, 'lab/buttons.html'),
       },
     },
   },

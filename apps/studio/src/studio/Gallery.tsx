@@ -7,8 +7,8 @@ import { changed, INSTALL, jsxProps } from './code';
 import { store, useScene } from './state';
 
 const ICONS: Record<string, string> = {
-  back: '<path d="M10 3 5 8l5 5" />',
-  plus: '<path d="M8 3v10M3 8h10" />',
+  back: '<path d="M10.5 2.5 5 8l5.5 5.5" />',
+  plus: '<path d="M8 2.5v11M2.5 8h11" />',
   share: '<path d="M8 2v8M5 5l3-3 3 3M4 8v5h8V8" />',
   heart: '<path d="M8 13.5S2.5 10 2.5 6.2A2.7 2.7 0 0 1 8 4.8a2.7 2.7 0 0 1 5.5 1.4C13.5 10 8 13.5 8 13.5Z" />',
   trash: '<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" />',
@@ -144,7 +144,7 @@ const entries: Entry[] = [
         <Button kind="primary">Deploy</Button>
         <Button>Preview</Button>
         <Button kind="ghost">Cancel</Button>
-        <Button kind="danger" size="sm">Delete</Button>
+        <Button kind="danger">Delete</Button>
         <Button size="lg">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
             <path d="M8 3v10M3 8h10" />
@@ -163,7 +163,7 @@ const entries: Entry[] = [
   <Button kind="primary">Deploy</Button>
   <Button>Preview</Button>
   <Button kind="ghost">Cancel</Button>
-  <Button kind="danger" size="sm">Delete</Button>
+  <Button kind="danger">Delete</Button>
   <Button size="lg">
     ${PLUS_SRC.replace(/\n/g, '\n    ')}
     New project
