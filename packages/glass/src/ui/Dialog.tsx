@@ -22,6 +22,7 @@ css(`.glass-dialog { position: fixed; inset: 0; width: min(320px, calc(100vw - 4
 .glass-dialog-footer > .glass-button { height: 48px; padding: 0 12px; border-radius: 24px; font-size: 16px; font-weight: 600; }
 /* Inside the panel the actions are flat fills on the frost, the way system alerts draw them */
 .glass-dialog-footer > .glass-button > div[aria-hidden]:first-child { display: none; }
+.glass-dialog-footer > .glass-button::before, .glass-dialog-footer > .glass-button::after { display: none; }
 .glass-dialog-footer > .glass-button[data-kind] { background: rgba(120, 120, 128, 0.16); color: inherit; transition: background-color 120ms, scale 240ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 .glass-dialog-footer > .glass-button[data-kind]:hover { background: rgba(120, 120, 128, 0.24); }
 .glass-dialog-footer > .glass-button[data-kind]:active { scale: 0.97; }

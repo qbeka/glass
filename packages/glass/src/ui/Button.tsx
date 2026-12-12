@@ -1,4 +1,4 @@
-import { forwardRef, useContext, type ButtonHTMLAttributes } from 'react';
+import React, { forwardRef, useContext, type ButtonHTMLAttributes } from 'react';
 import { Glass } from '../react/Glass';
 import { css, cx, ensureUiStyles, InContainer, useGlassDefaults, type GlassUiProps } from './base';
 
@@ -6,7 +6,7 @@ export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'color'>, GlassUiProps {
-  /** primary is ink-tinted glass, secondary is the bare material, ghost shows glass only on hover, danger is red-tinted */
+  /** secondary is clear glass, primary is glass tinted with the accent, ghost shows glass only on hover, danger has a red label */
   kind?: ButtonKind;
   size?: ButtonSize;
   /** capsule (default) or rounded, a rectangle with small corners */
@@ -15,33 +15,77 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   icon?: boolean;
 }
 
-css(`.glass-button { height: 40px; padding: 0 16px; border-radius: 20px; font-size: 14px; font-weight: 500; line-height: 20px; letter-spacing: -0.006em; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; user-select: none; }
-.glass-button[data-size=sm] { height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; }
-.glass-button[data-size=lg] { height: 48px; padding: 0 20px; border-radius: 24px; font-size: 15px; }
-.glass-button[data-shape=rounded] { border-radius: 8px; }
-.glass-button[data-shape=rounded][data-size=sm] { border-radius: 6px; }
-.glass-button[data-shape=rounded][data-size=lg] { border-radius: 10px; }
-.glass-button[data-icon] { width: 40px; padding: 0; }
-.glass-button[data-icon][data-size=sm] { width: 32px; }
-.glass-button[data-icon][data-size=lg] { width: 48px; }
-.glass-button[data-icon] svg { width: 18px; height: 18px; }
-.glass-button[data-icon][data-size=lg] svg { width: 22px; height: 22px; }
-.glass-button:disabled { color: color-mix(in srgb, var(--glass-fg, currentColor) 45%, transparent); cursor: not-allowed; }
-.glass-button svg { width: 16px; height: 16px; flex: none; }`);
+css(`.glass-button { height: 44px; padding: 0 18px; border-radius: 22px; font-size: 17px; font-weight: 590; line-height: 22px; letter-spacing: -0.022em; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; user-select: none; -webkit-tap-highlight-color: transparent; }
+.glass-button[data-size=sm] { height: 34px; padding: 0 14px; border-radius: 17px; font-size: 15px; letter-spacing: -0.012em; }
+.glass-button[data-size=lg] { height: 50px; padding: 0 22px; border-radius: 25px; font-weight: 600; }
+.glass-button[data-shape=rounded] { border-radius: 10px; }
+.glass-button[data-shape=rounded][data-size=sm] { border-radius: 8px; }
+.glass-button[data-shape=rounded][data-size=lg] { border-radius: 12px; }
+.glass-button[data-icon] { width: 44px; padding: 0; }
+.glass-button[data-icon][data-size=sm] { width: 34px; }
+.glass-button[data-icon][data-size=lg] { width: 50px; }
+.glass-button svg { width: 20px; height: 20px; flex: none; }
+.glass-button[data-icon] svg { width: 22px; height: 22px; }
+.glass-button[data-icon][data-size=sm] svg { width: 18px; height: 18px; }
+.glass-button[data-kind=primary], .glass-button[data-kind=primary][data-glass-tone] { color: #fff; font-weight: 600; --glass-veil: color-mix(in srgb, var(--glass-accent, #0a84ff) 84%, transparent); --glass-edge-hi: 0.5; --glass-edge-lo: 0.06; }
+.glass-button[data-kind=danger][data-glass-tone] { color: #ff3b30; }
+.glass-button[data-kind=danger][data-glass-tone=dark] { color: #ff453a; }
+.glass-button[data-kind=ghost]::before { opacity: 0; }
+.glass-button[data-kind=ghost]:hover::before { opacity: 1; }
+.glass-button:disabled { opacity: 1; cursor: not-allowed; }
+.glass-button:disabled > :not(div[aria-hidden]) { opacity: 0.4; }
+/* Hover lifts the veil a little; pressing brightens it and a soft light follows the finger */
+@media (hover: hover) { .glass-button.glass-sys:hover { --glass-veil: rgba(255, 255, 255, 0.62); } .glass-button.glass-sys[data-glass-tone=dark]:hover { --glass-veil: rgba(255, 255, 255, 0.12); } .glass-button[data-kind=primary][data-glass-tone]:hover { --glass-veil: color-mix(in srgb, var(--glass-accent, #0a84ff) 92%, #fff); } }
+.glass-button::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--glass-px, 50%) var(--glass-py, 50%), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%); opacity: 0; transition: opacity 260ms; }
+.glass-button:active::after { opacity: 1; transition-duration: 80ms; }
+.glass-button[data-glass-tone=dark]:active::after { background: radial-gradient(circle at var(--glass-px, 50%) var(--glass-py, 50%), rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%); }
+.glass-button { translate: var(--glass-tx, 0) var(--glass-ty, 0); transition: translate 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }`);
 
 const kinds: Record<ButtonKind, Record<string, unknown>> = {
   // Prominent glass: tinted with the accent. Pairs, so beach (which pools a two-colour tint) goes even
-  primary: { tint: ['#0a84ff', '#0077ed'], tintAmount: 0.82, tone: 'dark', rim: 0.6 },
+  // On the system glass the accent is the veil, so it reaches the rim
+  primary: { tone: 'dark', rim: 0.6 },
   secondary: {},
   ghost: { shadow: 0, rim: 0.35 },
-  danger: { tint: ['#e5484d', '#d9363c'], tintAmount: 0.85, tone: 'dark' },
+  // Destructive is a red label on the clear glass, as the system draws it
+  danger: {},
 };
 
 /** A capsule or round glass button that swells on press. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({ kind = 'secondary', size = 'md', shape = 'capsule', icon, material, glass, className, type = 'button', ...rest }, ref) {
   ensureUiStyles();
-  const opts = useGlassDefaults({ interactive: true, ...(shape === 'capsule' ? { shape: 'pill' } : {}), ...kinds[kind] }, { material, glass });
+  // System controls bend in a thin band at the edge and blur lightly; the rest is the veil
+  const h = size === 'sm' ? 34 : size === 'lg' ? 50 : 44;
+  const opts = useGlassDefaults({ interactive: true, frost: 6, depth: Math.round(h * 0.24), zoom: 0, dispersion: 0.2, rim: 0.7, saturation: 1.6, shadow: 0.12, ...(shape === 'capsule' ? { shape: 'pill' } : {}), ...kinds[kind] }, { material, glass });
   // In a GlassContainer the container draws one merged glass, so this is a plain button on it
   if (useContext(InContainer)) return <button ref={ref} className={cx('glass-ui', 'glass-button', className)} data-glass-item="" data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...({ type, ...rest } as object)} />;
-  return <Glass as="button" ref={ref as never} className={cx('glass-ui', 'glass-button', className)} data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...opts} {...({ type, ...rest } as object)} />;
+  const sys = opts.material === 'liquid' || opts.material === undefined;
+  // Other materials take the accent as a tint
+  const look = !sys && kind === 'primary' && !glass?.tint ? { ...opts, tint: ['#0a84ff', '#0077ed'], tintAmount: 0.82 } : opts;
+  const track = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--glass-px', `${e.clientX - r.left}px`);
+    el.style.setProperty('--glass-py', `${e.clientY - r.top}px`);
+    // While held, the button leans a little toward the finger
+    if (el.matches(':active')) {
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const k = (v: number, m: number) => Math.max(-m, Math.min(m, v * 0.12));
+      el.style.setProperty('--glass-tx', `${k(dx, 6)}px`);
+      el.style.setProperty('--glass-ty', `${k(dy, 4)}px`);
+    }
+  };
+  const settle = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.currentTarget.style.setProperty('--glass-tx', '0px');
+    e.currentTarget.style.setProperty('--glass-ty', '0px');
+  };
+  const p = rest as Record<string, unknown>;
+  const handlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => (track(e), (p.onPointerDown as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => (track(e), (p.onPointerMove as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => (settle(e), (p.onPointerUp as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerLeave: (e: React.PointerEvent<HTMLButtonElement>) => (settle(e), (p.onPointerLeave as ((e: unknown) => void) | undefined)?.(e)),
+  };
+  return <Glass as="button" ref={ref as never} className={cx('glass-ui', 'glass-button', sys && 'glass-sys', className)} data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...(look as object)} {...({ type, ...rest, ...handlers } as object)} />;
 });

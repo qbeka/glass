@@ -88,7 +88,20 @@ export function ensureUiStyles() {
 
 // Over white pages a light glass has nothing to show its edge against, so it gets the hairline
 // system glass has there. It sits in ::after because the glass layer paints over inset shadows.
-css(`.glass-ui[data-glass-tone=light]:not(.glass-container)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.09), 0 0.5px 2px rgba(0, 0, 0, 0.05); pointer-events: none; }`);
+css(`.glass-ui[data-glass-tone=light]:not(.glass-container, .glass-sys)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.09), 0 0.5px 2px rgba(0, 0, 0, 0.05); pointer-events: none; }`);
+
+/*
+ * The system control look shared by buttons, bars and fields. Liquid glass on its own only bends
+ * and blurs; system controls also lift what is behind toward white in light surroundings and
+ * barely in dark ones, and carry a thin bright edge with a hairline outside it. That layer is
+ * ::before, kept between the glass and the label by pushing the glass one layer further down. --glass-veil can be set to change it.
+ */
+css(`.glass-sys > div[aria-hidden] { z-index: -2 !important; }
+.glass-sys::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--glass-veil); box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, var(--glass-edge-hi)), inset 0 0 0 0.5px rgba(255, 255, 255, calc(var(--glass-edge-hi) * 0.5)), 0 0 0 0.5px rgba(0, 0, 0, var(--glass-edge-lo)); transition: background-color 180ms, opacity 180ms; }
+.glass-sys { --glass-veil: rgba(255, 255, 255, 0.5); --glass-edge-hi: 0.9; --glass-edge-lo: 0.06; }
+.glass-sys[data-glass-tone=dark] { --glass-veil: rgba(255, 255, 255, 0.06); --glass-edge-hi: 0.2; --glass-edge-lo: 0.25; }
+.glass-sys[data-glass-tone=dark] { color: #fff; }
+.glass-sys[data-glass-tone=light] { color: #000; }`);
 
 css(`.glass-ui { box-sizing: border-box; font-family: inherit; color: var(--glass-fg, inherit); -webkit-font-smoothing: antialiased; }
 .glass-ui *, .glass-ui *::before, .glass-ui *::after { box-sizing: border-box; }
