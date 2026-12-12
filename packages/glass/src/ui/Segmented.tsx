@@ -1,21 +1,24 @@
 import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Glass } from '../react/Glass';
-import { css, cx, ensureUiStyles, useGlassDefaults, type GlassUiProps } from './base';
+import { css, cx, ensureUiStyles, sysClass, useGlassDefaults, type GlassUiProps } from './base';
 
 export interface SegmentOption {
   value: string;
   label: ReactNode;
 }
 
-css(`.glass-segmented { position: relative; display: inline-flex; padding: 3px; gap: 0; border-radius: 19px; height: 38px; touch-action: none; }
+css(`.glass-segmented { position: relative; display: inline-flex; padding: 3px; gap: 0; border-radius: 18px; height: 36px; box-sizing: border-box; touch-action: none; }
+/* The track is the grey control fill over the glass, and the selection a white capsule on it */
+.glass-segmented.glass-sys[data-glass-tone=light] { --glass-veil: rgba(118, 118, 128, 0.12); }
+.glass-segmented.glass-sys[data-glass-tone=dark] { --glass-veil: rgba(118, 118, 128, 0.24); }
 .glass-lens-wrap { position: relative; display: inline-flex; vertical-align: middle; }
 .glass-lens { position: absolute; left: 0; pointer-events: none; visibility: hidden; transform: scale(0.85); transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), left 260ms cubic-bezier(0.23, 1, 0.32, 1), width 260ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s 280ms; }
 .glass-lens-wrap[data-pressed] > .glass-lens { visibility: visible; transform: scale(1.3); transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), left 160ms cubic-bezier(0.23, 1, 0.32, 1), width 160ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s; }
 .glass-lens-wrap[data-pressed] .glass-indicator { opacity: 0; }
-.glass-segmented button { position: relative; z-index: 1; flex: 1 0 auto; height: 32px; padding: 0 14px; border: 0; margin: 0; border-radius: 16px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; opacity: 0.7; transition: opacity 120ms; -webkit-tap-highlight-color: transparent; }
-.glass-segmented button[aria-checked=true], .glass-segmented button[aria-selected=true] { opacity: 1; }
+.glass-segmented button { position: relative; z-index: 1; flex: 1 0 auto; height: 30px; padding: 0 16px; border: 0; margin: 0; border-radius: 15px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; cursor: pointer; transition: font-weight 120ms; -webkit-tap-highlight-color: transparent; }
+.glass-segmented button[aria-checked=true], .glass-segmented button[aria-selected=true] { font-weight: 600; }
 .glass-segmented button:focus-visible { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: -2px; }
-.glass-indicator { position: absolute; top: 3px; left: 0; height: 32px; border-radius: 16px; background: rgba(255, 255, 255, 0.78); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04); transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), width 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 120ms; }
+.glass-indicator { position: absolute; top: 3px; left: 0; height: 30px; border-radius: 15px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.04); transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), width 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 120ms; }
 [data-glass-tone=dark] > .glass-indicator { background: rgba(255, 255, 255, 0.2); box-shadow: none; }
 .glass-segmented[data-glass-tone=light] button[aria-checked=true], .glass-segmented[data-glass-tone=light] button[aria-selected=true] { color: #0b0b0b; }`);
 
@@ -78,7 +81,7 @@ export const LensGroup = forwardRef<HTMLDivElement, LensGroupProps>(function Len
   const ind = useIndicator(i);
   const [pressed, setPressed] = useState(false);
   const g = useGlassDefaults({ shadow: 0.12, ...barDefaults }, { material, glass });
-  const lens = useGlassDefaults({ shape: 'pill', variant: 'clear', zoom: 0.22, depth: 10, rim: 0.9, shadow: 0.25, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
+  const lens = useGlassDefaults({ shape: 'pill', variant: 'clear', zoom: 0.22, depth: 6, rim: 0.9, shadow: 0.25, tone: 'light' }, { material: 'liquid', glass: { ...glass, ...(material ? { material } : {}) } });
   const box = ind.box;
   const setRef = useCallback(
     (n: HTMLElement | null) => {
@@ -105,7 +108,7 @@ export const LensGroup = forwardRef<HTMLDivElement, LensGroupProps>(function Len
       <Glass
         ref={setRef}
         role={role}
-        className={cx('glass-ui', barClass)}
+        className={cx('glass-ui', barClass, sysClass(g))}
         {...g}
         {...(rest as object)}
         onPointerDown={(e: PointerEvent) => {

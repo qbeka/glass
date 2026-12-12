@@ -21,7 +21,12 @@ css(`.glass-tabbar { position: relative; display: inline-flex; padding: 4px; bor
 .glass-tabbar button svg { width: 24px; height: 24px; }
 .glass-tabbar button[aria-selected=true] { color: var(--glass-accent, #0a84ff); }
 .glass-tabbar button:focus-visible { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: -2px; }
-.glass-tabbar > .glass-indicator { top: 4px; height: 56px; border-radius: 28px; }`);
+.glass-tabbar > .glass-indicator { top: 4px; height: 56px; border-radius: 28px; }
+/* The selected tab sits in a faint grey capsule rather than a raised white one */
+.glass-tabbar.glass-sys > .glass-indicator { background: rgba(0, 0, 0, 0.06); box-shadow: none; }
+.glass-tabbar.glass-sys[data-glass-tone=dark] > .glass-indicator { background: rgba(255, 255, 255, 0.14); }
+.glass-tabbar.glass-sys[data-glass-tone] { --glass-veil: rgba(255, 255, 255, 0.55); }
+.glass-tabbar.glass-sys[data-glass-tone=dark] { --glass-veil: rgba(255, 255, 255, 0.06); }`);
 
 /** A floating capsule tab bar whose selection lifts into a lens while pressed or dragged. */
 export const TabBar = forwardRef<HTMLDivElement, TabBarProps>(function TabBar({ items, value, defaultValue, onValueChange, ...rest }, ref) {
