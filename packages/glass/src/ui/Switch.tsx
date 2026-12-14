@@ -1,4 +1,5 @@
-import { forwardRef, type CSSProperties, useState, type ButtonHTMLAttributes } from 'react';
+import { forwardRef, type CSSProperties, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes } from 'react';
+import { useSpring } from './spring';
 import { Glass } from '../react/Glass';
 import { css, cx, ensureUiStyles, sysClass, useGlassDefaults, type GlassUiProps } from './base';
 
@@ -13,10 +14,8 @@ export interface SwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 css(`.glass-switch { position: relative; display: inline-block; width: 64px; height: 28px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; vertical-align: middle; }
 .glass-switch:focus-visible { outline: 2px solid var(--glass-fg, #1a1a1a); outline-offset: 3px; border-radius: 14px; }
 .glass-switch-track { position: absolute; inset: 0; border-radius: 14px; }
-.glass-switch-thumb { position: absolute; top: 2px; left: 2px; width: 38px; height: 24px; border-radius: 12px; transition: left 240ms cubic-bezier(0.23, 1, 0.32, 1), width 180ms cubic-bezier(0.23, 1, 0.32, 1); }
-.glass-switch[aria-checked=true] .glass-switch-thumb { left: 24px; }
-.glass-switch[data-held] .glass-switch-thumb { width: 44px; }
-.glass-switch[data-held][aria-checked=true] .glass-switch-thumb { left: 18px; }
+.glass-switch-thumb { position: absolute; top: 2px; left: 0; width: 38px; height: 24px; border-radius: 12px; transform: translateX(2px); will-change: transform; }
+.glass-switch[aria-checked=true] .glass-switch-thumb { transform: translateX(24px); }
 .glass-switch-track.glass-sys { --glass-veil: rgba(120, 120, 128, 0.16); }
 .glass-switch-track.glass-sys[data-glass-tone=dark] { --glass-veil: rgba(120, 120, 128, 0.36); }
 .glass-switch:disabled { cursor: not-allowed; }
@@ -32,6 +31,23 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
   const sys = sysClass(base);
   // The system glass shows the track colour as its veil; other materials take it as a tint
   const track = sys ? base : { ...base, tint: on ? accent : '#78788c', tintAmount: on ? 0.9 : 0.16 };
+  // The knob slides and stretches on springs, so a quick double tap reverses mid-slide smoothly
+  const knob = useRef<HTMLElement | null>(null);
+  const paint = () => {
+    const k = knob.current;
+    if (!k) return;
+    k.style.transform = `translateX(${x.value.toFixed(2)}px)`;
+    k.style.width = `${w.value.toFixed(2)}px`;
+  };
+  const W = 64;
+  const kw = held ? 44 : 38;
+  const kx = on ? W - 2 - kw : 2;
+  const x = useSpring(kx, 0.35, 0.8, paint);
+  const w = useSpring(kw, 0.3, 0.8, paint);
+  useLayoutEffect(() => {
+    x.to(kx);
+    w.to(kw);
+  }, [kx, kw, x, w]);
   return (
     <button
       ref={ref}
@@ -52,7 +68,7 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
       {...rest}
     >
       <Glass as="span" className={cx('glass-switch-track', sys)} style={on && sys ? ({ '--glass-veil': accent } as CSSProperties) : undefined} {...track} />
-      <Glass as="span" className="glass-switch-thumb glass-knob glass-sys" material="liquid" shape="pill" variant={held ? 'clear' : 'regular'} depth={held ? 9 : 3} shadow={0} rim={0.6} tone="light" />
+      <Glass as="span" ref={knob} className="glass-switch-thumb glass-knob glass-sys" material="liquid" shape="pill" variant={held ? 'clear' : 'regular'} depth={held ? 9 : 3} shadow={0} rim={0.6} tone="light" />
     </button>
   );
 });
