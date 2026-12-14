@@ -36,7 +36,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs({ items,
   return (
     <div ref={ref} className={cx('glass-ui', 'glass-tabs', className)} {...rest}>
       <Glass ref={ind.box} role="tablist" className="glass-segmented" {...g}>
-        <span className="glass-indicator" style={ind.style} aria-hidden="true" />
+        <span ref={ind.el} className="glass-indicator" style={ind.style} aria-hidden="true" />
         {items.map((t, k) => (
           <button key={t.value} type="button" role="tab" id={`${id}-t${k}`} aria-controls={`${id}-p${k}`} aria-selected={k === i} tabIndex={k === i ? 0 : -1} onClick={() => pick(k)} onKeyDown={(e) => rovingKeys(e, items.length, i, pick)}>
             {t.label}
