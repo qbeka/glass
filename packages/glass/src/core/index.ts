@@ -8,4 +8,4 @@ export { rng } from './rand';
 export { signedDistance, pathSDF, textSDF, edt1d, edt2d } from './path-sdf';
 export { sharedRenderer } from '../gl/renderer';
 export { supportsSvgBackdrop, supportsBackdropBlur, pickRenderer } from '../dom/support';
-export { Spring, Elastic, prefersReducedMotion } from '../dom/motion';
+export { Spring, SpringValue, springOf, springFrom, springEasing, Elastic, prefersReducedMotion } from '../dom/motion';
