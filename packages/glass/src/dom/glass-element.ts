@@ -302,6 +302,7 @@ class GlassInstance implements GlassHandle {
   private io: IntersectionObserver | null = null;
   private compositeDirty = true;
   private mapGen = 0;
+  private shownGen = 0;
   private tone = 0;
   private elastic: Elastic;
   private drag: { id: number; sx: number; sy: number; ox: number; oy: number; lx: number; ly: number; lt: number } | null = null;
@@ -644,7 +645,10 @@ class GlassInstance implements GlassHandle {
     const maskKey = this.piecesUrl ? '' : JSON.stringify([spec, this.w, this.h, BM]);
     const cached = mapCache.get(key);
     const mask = maskKey ? maskCache.get(maskKey) : this.piecesUrl;
-    if (cached && mask) return this.applyFilter(cached[0], cached[1], mask, P, hasZoom, dispScale, W, H);
+    if (cached && mask) {
+      this.shownGen = ++this.mapGen;
+      return this.applyFilter(cached[0], cached[1], mask, P, hasZoom, dispScale, W, H, this.mapGen);
+    }
     // Encoding the maps to PNG is the slow part, so it runs off the main thread as blobs and the
     // filter is swapped in when they are ready; the old one stays on screen until then
     const gen = ++this.mapGen;
@@ -671,11 +675,16 @@ class GlassInstance implements GlassHandle {
     Promise.all(jobs).then(([u, bu, m]) => {
       if (!cached) remember(mapCache, key, [u, bu]);
       if (maskKey && !maskCache.has(maskKey)) remember(maskCache, maskKey, m);
-      if (gen === this.mapGen && this.el.isConnected && this.backdrop) this.applyFilter(u, bu, m, P, hasZoom, dispScale, W, H);
+      // Newer than what is showing: apply, even if a later bake is still encoding, so glass that
+      // changes shape every frame (merging) keeps refracting instead of waiting for it to rest
+      if (gen > this.shownGen && this.el.isConnected && this.backdrop) {
+        this.shownGen = gen;
+        this.applyFilter(u, bu, m, P, hasZoom, dispScale, W, H, gen);
+      }
     }).catch(() => {});
   }
 
-  private applyFilter(url: string, bezelUrl: string, maskUrl: string, P: ResolvedParams, hasZoom: boolean, dispScale: number, W: number, H: number) {
+  private applyFilter(url: string, bezelUrl: string, maskUrl: string, P: ResolvedParams, hasZoom: boolean, dispScale: number, W: number, H: number, gen: number) {
     if (!this.backdrop) return;
     const def = materials[this.material];
     const k = P.dispersion * (this.material === 'prism' ? 0.45 : 0.22);
@@ -713,7 +722,7 @@ class GlassInstance implements GlassHandle {
         : disp('blur', dispScale, 'refr');
     const bright = def.look.brightness;
     // A new id per build makes Chromium pick up the new contents without forcing a layout
-    const id = `${this.filterId}-${this.mapGen}`;
+    const id = `${this.filterId}-${gen}`;
     const html = `<filter id="${id}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
       <feImage href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>
       ${hasZoom ? `<feImage href="${bezelUrl}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="bmap"/>` : ''}
