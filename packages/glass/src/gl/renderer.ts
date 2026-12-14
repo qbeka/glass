@@ -520,7 +520,7 @@ export class GlassRenderer {
   lastBake: [number, number, number, number] = [0, 0, 1, 1];
   private baked = false;
 
-  bake(layer: GlassLayer, o: { width: number; height: number; origin?: [number, number]; scale?: number; mode: 'displacement' | 'light'; dispScale?: number; tone?: number; time?: number; bezelOnly?: boolean }): void {
+  bake(layer: GlassLayer, o: { width: number; height: number; origin?: [number, number]; scale?: number; mode: 'displacement' | 'light' | 'coverage'; dispScale?: number; tone?: number; time?: number; bezelOnly?: boolean }): void {
     const gl = this.gl;
     const scale = o.scale ?? 1;
     const W = Math.max(1, Math.round(o.width * scale));
@@ -550,7 +550,7 @@ export class GlassRenderer {
     const origin = o.origin ?? [0, 0];
     gl.uniform2f(prog.u.uOrigin, origin[0], origin[1]);
     gl.uniform1f(prog.u.uScale, scale);
-    gl.uniform1i(prog.u.uOutput, o.mode === 'displacement' ? 1 : 2);
+    gl.uniform1i(prog.u.uOutput, o.mode === 'displacement' ? 1 : o.mode === 'coverage' ? 4 : 2);
     gl.uniform1f(prog.u.uDispScale, o.dispScale ?? 64);
     gl.uniform1i(prog.u.uBezelOnly, o.bezelOnly ? 1 : 0);
     this.setLayerUniforms(prog, layer, o.time ?? 0, o.tone ?? 0, scale);

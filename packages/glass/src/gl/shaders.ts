@@ -168,7 +168,7 @@ uniform float uSeed;
 uniform float uTone;      // -1 auto, 0 light, 1 dark
 uniform vec2 uLight;      // unit vector toward the light, y down
 uniform float uTime;
-uniform int uOutput;      // 0 composite, 1 displacement map, 2 light layer
+uniform int uOutput;      // 0 composite, 1 displacement map, 2 light layer, 4 coverage
 uniform float uDispScale;
 uniform int uBezelOnly;
 
@@ -409,6 +409,7 @@ void main() {
   float sd = sdGroup(p);
   float aa = 0.75 / uScale;
   float cov = clamp(0.5 - sd * uScale, 0.0, 1.0);
+  if (uOutput == 4) { o = vec4(cov); return; } // coverage mask, premultiplied white
 
   // Background with drop shadow (only used in composite mode)
   vec3 bg = (uOutput == 0 || uOutput == 3) ? textureLod(uScene, sceneUv(p), 0.0).rgb : vec3(0.0);
