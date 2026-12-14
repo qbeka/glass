@@ -135,14 +135,19 @@ function schedule() {
   rafId = requestAnimationFrame(tick);
 }
 
-/** Milliseconds per frame the pointer-following light may spend before the rest wait a frame. */
-const LIGHT_BUDGET = 4;
+/** Milliseconds per frame the pointer-following light may spend before the rest wait a frame; small enough to leave room in a 120 Hz frame. */
+const LIGHT_BUDGET = 3;
 /** Milliseconds per frame for baking refraction maps. */
-const MAPS_BUDGET = 8;
+const MAPS_BUDGET = 4;
+/** New filters per frame: each one decodes its map images while rasterising, off the main thread
+ * but inside the frame, so a material switch across a page of glass spreads over a few frames. */
+const FILTERS_PER_FRAME = 4;
+const filterQueue: (() => void)[] = [];
 
 /** Baked refraction maps by everything that shapes them, so equal glass and a material switched back reuse them. */
 const mapCache = new Map<string, [string, string]>();
 const maskCache = new Map<string, string>();
+const pieceMasks = new Map<string, string>();
 function remember<T>(m: Map<string, T>, k: string, v: T) {
   // Evicted blob urls stay valid, since a filter or its fading copy may still point at one
   if (m.size > 120) m.delete(m.keys().next().value!);
@@ -157,6 +162,8 @@ function tick(t: number) {
   lastT = t;
   let again = false;
   for (const g of live) again = g.frame(dt) || again;
+  for (let n = 0; n < FILTERS_PER_FRAME && filterQueue.length; n++) filterQueue.shift()!();
+  if (filterQueue.length) again = true;
   // Refraction maps (on mount, resize or a material change) also go nearest first within a
   // budget; glass in view comes before glass off screen, and the first always bakes
   const maps = [...live].filter((g) => g.wantsMaps());
@@ -164,7 +171,7 @@ function tick(t: number) {
     maps.sort((a, b) => Number(b.onScreen()) - Number(a.onScreen()));
     let baked = 0;
     for (const g of maps) {
-      if (baked && performance.now() - start > MAPS_BUDGET) {
+      if (baked && (performance.now() - start > MAPS_BUDGET || baked >= FILTERS_PER_FRAME)) {
         again = true;
         break;
       }
@@ -377,32 +384,29 @@ class GlassInstance implements GlassHandle {
   }
 
   /** Coverage of the merged pieces, from the same smooth-union SDF the shader uses. */
-  private piecesMask(W: number, H: number, BM: number): string {
-    const ps = this.pieces()!;
-    const k = this.opts.merge ?? 28;
-    const S = 2;
-    const cw = Math.max(1, Math.round(W * S));
-    const ch = Math.max(1, Math.round(H * S));
-    const c = document.createElement('canvas');
-    c.width = cw;
-    c.height = ch;
-    const g = c.getContext('2d')!;
-    const img = g.createImageData(cw, ch);
-    const specs = ps.map((q) => ({ q, spec: pieceSpec(q), cx: q.x + q.width / 2, cy: q.y + q.height / 2 }));
-    for (let j = 0; j < ch; j++) {
-      const y = (j + 0.5) / S - BM;
-      for (let i = 0; i < cw; i++) {
-        const x = (i + 0.5) / S - BM;
-        let d = Infinity;
-        for (const t of specs) d = sminD(d, sdShape(x - t.cx, y - t.cy, t.q.width / 2, t.q.height / 2, t.spec), k);
-        const a = Math.max(0, Math.min(1, 0.5 - d * S));
-        const o = (j * cw + i) * 4;
-        img.data[o] = img.data[o + 1] = img.data[o + 2] = 255;
-        img.data[o + 3] = Math.round(a * 255);
-      }
+  /** The tint and scrim (and the css renderer's backdrop) follow merged pieces through a mask image. */
+  private maskLayers(url: string) {
+    for (const box of [this.renderer === 'css' ? this.backdrop : null, this.tintEl, this.scrimEl]) {
+      if (!box) continue;
+      box.style.maskImage = url ? `url(${url})` : '';
+      box.style.maskSize = '100% 100%';
     }
-    g.putImageData(img, 0, 0);
-    return c.toDataURL('image/png');
+  }
+
+  /** Coverage of the merged pieces at 2x, drawn by the shader's own smooth union. */
+  private piecesCanvas(W: number, H: number, BM: number): HTMLCanvasElement | null {
+    const R = sharedRenderer();
+    const ps = this.pieces();
+    if (!R || !ps) return null;
+    const layer: GlassLayer = { ...this.layer(0, 0, null), merge: this.opts.merge ?? 28 };
+    layer.shapes = ps.map((q) => ({ x: q.x + q.width / 2, y: q.y + q.height / 2, width: q.width, height: q.height, shape: pieceSpec(q) }));
+    R.bake(layer, { width: W, height: H, origin: [-BM, -BM], scale: 2, mode: 'coverage' });
+    const [sx, sy, sw, sh] = R.lastBake;
+    const c = document.createElement('canvas');
+    c.width = sw;
+    c.height = sh;
+    c.getContext('2d')!.drawImage(R.canvas as HTMLCanvasElement, sx, sy, sw, sh, 0, 0, sw, sh);
+    return c;
   }
 
   private shapeSpec(): ShapeSpec {
@@ -584,10 +588,19 @@ class GlassInstance implements GlassHandle {
       box.style.width = `${this.w + 2 * BM}px`;
       box.style.height = `${this.h + 2 * BM}px`;
     }
-    this.piecesUrl = '';
-    if (this.pieces()) {
-      // Merged pieces have no simple outline: clip with their coverage as a mask image instead
-      this.piecesUrl = this.piecesMask(this.w + 2 * BM, this.h + 2 * BM, BM);
+    const pieced = !!this.pieces();
+    const pieceKey = pieced ? JSON.stringify([this.pieces(), this.opts.merge ?? 28, this.w, this.h, BM]) : '';
+    if (!pieced) this.piecesUrl = '';
+    if (pieced) {
+      // Merged pieces have no simple outline: clip with their coverage as a mask image instead.
+      // For the svg renderer it is encoded off the main thread with the maps, and the current
+      // mask stays until then
+      const hit = pieceMasks.get(pieceKey);
+      if (hit) this.piecesUrl = hit;
+      else if (this.renderer === 'css') {
+        this.piecesUrl = this.piecesCanvas(this.w + 2 * BM, this.h + 2 * BM, BM)?.toDataURL('image/png') ?? '';
+        remember(pieceMasks, pieceKey, this.piecesUrl);
+      }
       this.clipCss = '';
     } else if (spec.kind === 'path' && spec.path) {
       // Clip to the path itself, mapped from its viewBox onto the element box like the shader does
@@ -623,11 +636,7 @@ class GlassInstance implements GlassHandle {
 
     // The css renderer has no filter to clip in, so it keeps the CSS clip; svg masks in-filter
     this.backdrop.style.clipPath = this.renderer === 'css' ? this.clipCss : '';
-    for (const box of [this.renderer === 'css' ? this.backdrop : null, this.tintEl, this.scrimEl]) {
-      if (!box) continue;
-      box.style.maskImage = this.piecesUrl ? `url(${this.piecesUrl})` : '';
-      box.style.maskSize = '100% 100%';
-    }
+    this.maskLayers(this.piecesUrl);
     if (this.renderer === 'css') {
       const bf = `blur(${P.frost}px) saturate(${P.saturation})`;
       this.backdrop.style.backdropFilter = bf;
@@ -642,12 +651,18 @@ class GlassInstance implements GlassHandle {
     const hasZoom = P.zoom > 0;
     const layer = this.layer(this.w / 2, this.h / 2, null);
     const key = JSON.stringify([this.material, P, layer.shapes, layer.merge, W, H, BM, dispScale]);
-    const maskKey = this.piecesUrl ? '' : JSON.stringify([spec, this.w, this.h, BM]);
+    const maskKey = pieced ? '' : JSON.stringify([spec, this.w, this.h, BM]);
     const cached = mapCache.get(key);
-    const mask = maskKey ? maskCache.get(maskKey) : this.piecesUrl;
+    const mask = pieced ? pieceMasks.get(pieceKey) : maskCache.get(maskKey);
     if (cached && mask) {
-      this.shownGen = ++this.mapGen;
-      return this.applyFilter(cached[0], cached[1], mask, P, hasZoom, dispScale, W, H, this.mapGen);
+      const gen = ++this.mapGen;
+      filterQueue.push(() => {
+        if (gen <= this.shownGen || !this.el.isConnected || !this.backdrop) return;
+        this.shownGen = gen;
+        this.applyFilter(cached[0], cached[1], mask, P, hasZoom, dispScale, W, H, gen);
+        if (pieced) this.maskLayers((this.piecesUrl = mask));
+      });
+      return;
     }
     // Encoding the maps to PNG is the slow part, so it runs off the main thread as blobs and the
     // filter is swapped in when they are ready; the old one stays on screen until then
@@ -671,16 +686,23 @@ class GlassInstance implements GlassHandle {
         jobs.push(pngUrl(snap()));
       } else jobs.push(main);
     }
-    jobs.push(mask ? Promise.resolve(mask) : pngUrl(this.shapeMask(spec, W, H, BM)));
+    if (mask) jobs.push(Promise.resolve(mask));
+    else if (pieced) {
+      const c = this.piecesCanvas(W, H, BM);
+      jobs.push(c ? pngUrl(c).then((u) => (remember(pieceMasks, pieceKey, u), u)) : Promise.resolve(''));
+    } else jobs.push(pngUrl(this.shapeMask(spec, W, H, BM)));
     Promise.all(jobs).then(([u, bu, m]) => {
       if (!cached) remember(mapCache, key, [u, bu]);
       if (maskKey && !maskCache.has(maskKey)) remember(maskCache, maskKey, m);
       // Newer than what is showing: apply, even if a later bake is still encoding, so glass that
       // changes shape every frame (merging) keeps refracting instead of waiting for it to rest
-      if (gen > this.shownGen && this.el.isConnected && this.backdrop) {
+      filterQueue.push(() => {
+        if (gen <= this.shownGen || !this.el.isConnected || !this.backdrop) return;
         this.shownGen = gen;
         this.applyFilter(u, bu, m, P, hasZoom, dispScale, W, H, gen);
-      }
+        if (pieced) this.maskLayers((this.piecesUrl = m));
+      });
+      schedule();
     }).catch(() => {});
   }
 
@@ -958,24 +980,23 @@ class GlassInstance implements GlassHandle {
     // Off-screen glass swaps at once: nobody sees it, and each copy is another live backdrop
     if (prefersReducedMotion() || !this.el.isConnected || !this.visible) return;
     const old = this.layerBox.cloneNode(true) as HTMLElement;
-    // Canvases clone blank, so copy their pixels
-    const from = this.layerBox.querySelectorAll('canvas');
-    old.querySelectorAll('canvas').forEach((c, i) => {
-      c.width = from[i].width;
-      c.height = from[i].height;
-      c.getContext('2d')?.drawImage(from[i], 0, 0);
-    });
+    // The copy takes the live light canvas and filter as they are, and the glass starts fresh
+    // ones, so nothing is copied pixel by pixel or rebuilt for the fade
+    const blank = old.querySelector('canvas');
+    if (blank) {
+      const fresh = document.createElement('canvas');
+      fresh.style.cssText = this.canvas.style.cssText;
+      this.canvas.replaceWith(fresh);
+      blank.replaceWith(this.canvas);
+      this.canvas = fresh;
+      this.ctx = fresh.getContext('2d')!;
+    }
     let f: SVGFilterElement | null = null;
     const b = old.querySelector<HTMLElement>('[data-glass-backdrop]');
     if (b) {
       b.removeAttribute('data-glass-backdrop');
-      if (this.filter) {
-        // The live filter is about to be rebuilt, so the copy keeps its own
-        f = this.filter.cloneNode(true) as SVGFilterElement;
-        f.id = `${this.filterId}-was${++uid}`;
-        ensureSvgHost().appendChild(f);
-        b.style.backdropFilter = `url(#${f.id})`;
-      }
+      f = this.filter;
+      this.filter = null;
     }
     this.layerBox.after(old);
     // Fade each layer, never the box: opacity on a parent would blind the backdrop inside it
