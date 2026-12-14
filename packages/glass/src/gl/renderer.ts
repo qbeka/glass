@@ -403,6 +403,7 @@ export class GlassRenderer {
   /** Render the full composite into this renderer's canvas. */
   render(o: RenderOptions): void {
     const gl = this.gl;
+    this.baked = false;
     const scale = o.scale ?? 1;
     const W = Math.max(1, Math.round(o.width * scale));
     const H = Math.max(1, Math.round(o.height * scale));
@@ -515,14 +516,24 @@ export class GlassRenderer {
    * mode 'displacement' -> RG displacement (128 neutral, dispScale px), B frost mask;
    * mode 'light' -> premultiplied light layer (tint, milk, rim, specular, specks, shadow).
    */
+  /** Where the last bake sits in the canvas, as [x, y, width, height] with y down. */
+  lastBake: [number, number, number, number] = [0, 0, 1, 1];
+  private baked = false;
+
   bake(layer: GlassLayer, o: { width: number; height: number; origin?: [number, number]; scale?: number; mode: 'displacement' | 'light'; dispScale?: number; tone?: number; time?: number; bezelOnly?: boolean }): void {
     const gl = this.gl;
     const scale = o.scale ?? 1;
     const W = Math.max(1, Math.round(o.width * scale));
     const H = Math.max(1, Math.round(o.height * scale));
-    if (this.canvas.width !== W) this.canvas.width = W;
-    if (this.canvas.height !== H) this.canvas.height = H;
-    this.ensureTargets(Math.max(4, W), Math.max(4, H));
+    // Bakes run for many sizes in a row, so the canvas only grows and each bake fills its
+    // bottom-left corner (see lastBake); resizing per glass reallocated the drawing buffer each time
+    const up = (v: number) => Math.ceil(v / 128) * 128;
+    if (this.canvas.width < W) this.canvas.width = up(W);
+    if (this.canvas.height < H) this.canvas.height = up(H);
+    this.lastBake = [0, this.canvas.height - H, W, H];
+    this.baked = true;
+    // The bake does not read the scene, so any target serves as the bound texture
+    if (!this.targets) this.ensureTargets(4, 4);
     const [A] = this.targets!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
@@ -549,11 +560,11 @@ export class GlassRenderer {
     this.quad(prog);
   }
 
-  /** Read back RGBA pixels of the canvas (y down). */
+  /** Read back RGBA pixels of the last bake, or of the whole canvas after a render (y down). */
   readPixels(): Uint8Array {
     const gl = this.gl;
-    const W = this.canvas.width;
-    const H = this.canvas.height;
+    const W = this.baked ? this.lastBake[2] : this.canvas.width;
+    const H = this.baked ? this.lastBake[3] : this.canvas.height;
     const buf = new Uint8Array(W * H * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
