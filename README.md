@@ -52,7 +52,7 @@ Put it over something worth refracting, a photo or busy content, and it bends wh
 </Dialog>
 ```
 
-Buttons are capsules 34, 44 or 50px tall, or round with `icon`, in `primary` (filled with the accent), `secondary` (clear glass), `ghost` and `danger` (a red label). They swell on press with a light under your finger and lean toward a drag. Press a Segmented or TabBar and the selection lifts into a clear lens that magnifies what it passes and follows your finger, and the Slider thumb magnifies while held. Labels stay legible over mixed backgrounds, since the glass lays a soft scrim over just the parts too bright or too dark for its text. Overlays use a bright, mostly opaque frost so nothing smears behind their text. Switch, Slider, Segmented and Tabs work controlled or uncontrolled, Menu and Tabs take arrow keys, and Dialog and Sheet use the native `<dialog>` so focus and Escape behave. The styles are one class deep, so a stylesheet like the Vite starter's `button {}` rules does not leak in and your own classes still win.
+Buttons are capsules 34, 44 or 50px tall, or round with `icon`, in `primary` (filled with the accent), `secondary` (clear glass), `ghost` and `danger` (a red label). They swell on press with a light under your finger and lean toward a drag. Press a Segmented or TabBar and the selection lifts into a clear lens that magnifies what it passes and follows your finger, and the Slider thumb magnifies while held. Labels stay legible over mixed backgrounds, since the glass lays a soft scrim over just the parts too bright or too dark for its text. Overlays use a bright, mostly opaque frost so nothing smears behind their text. Every motion is a spring that keeps its velocity when interrupted, and a Sheet drags down to dismiss. Switch, Slider, Segmented and Tabs work controlled or uncontrolled, Menu and Tabs take arrow keys, and Dialog and Sheet use the native `<dialog>` so focus and Escape behave. The styles are one class deep, so a stylesheet like the Vite starter's `button {}` rules does not leak in and your own classes still win.
 
 Put pieces in a `GlassContainer` and they share one glass that melts neighbours together as they come within `spacing` px, pressing, moving or resizing included.
 
@@ -203,7 +203,7 @@ All params are optional and default per material.
 | Safari | `css`: frost, saturation and the same rim and highlight layer, without bending | `webgl`: full |
 | Firefox | `css`, same as Safari | `webgl`: full |
 
-Safari and Firefox do not run SVG filters inside `backdrop-filter`, so refracting live DOM is Chromium only. Pass a `source` to get the full look everywhere. Under `prefers-reduced-motion`, springs settle instantly.
+Safari and Firefox do not run SVG filters inside `backdrop-filter`, so refracting live DOM is Chromium only. Pass a `source` to get the full look everywhere. Under `prefers-reduced-motion`, springs settle instantly. A page of glass stays at frame rate because the light that follows the pointer redraws nearest first within a few milliseconds a frame, and refraction maps are cached and encoded off the main thread.
 
 ## Film
 
