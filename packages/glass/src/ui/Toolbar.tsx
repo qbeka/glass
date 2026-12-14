@@ -1,9 +1,12 @@
 import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type KeyboardEvent } from 'react';
 import { Glass } from '../react/Glass';
 import { css, cx, ensureUiStyles, sysClass, useGlassDefaults, type GlassUiProps } from './base';
+import { springEasing } from '../dom/motion';
+const swell = springEasing(0.3, 0.7);
+
 
 css(`.glass-toolbar { display: inline-flex; align-items: center; gap: 0; height: 48px; padding: 0 4px; border-radius: 24px; box-sizing: border-box; }
-.glass-toolbar-button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 40px; padding: 0 10px; border: 0; margin: 0; border-radius: 20px; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 500; letter-spacing: -0.022em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 160ms, scale 280ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.glass-toolbar-button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 40px; padding: 0 10px; border: 0; margin: 0; border-radius: 20px; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 500; letter-spacing: -0.022em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 160ms, scale ${swell.duration}ms ${swell.easing}; }
 .glass-toolbar-button svg { width: 22px; height: 22px; flex: none; }
 .glass-toolbar-button:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .glass-toolbar-button:active { background: color-mix(in srgb, currentColor 16%, transparent); scale: 1.12; }

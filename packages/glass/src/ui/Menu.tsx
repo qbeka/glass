@@ -1,6 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Glass } from '../react/Glass';
 import { css, ensureUiStyles, overlaySurface, useGlassDefaults, type GlassUiProps } from './base';
+import { springEasing } from '../dom/motion';
+// Real spring curves, sampled into CSS so they run on the compositor
+const grow = springEasing(0.38, 0.78);
+
 import { Button, type ButtonKind, type ButtonSize } from './Button';
 
 export interface MenuItem {
@@ -21,7 +25,7 @@ export interface MenuProps extends GlassUiProps {
 }
 
 css(`.glass-menu-anchor { position: relative; display: inline-flex; }
-.glass-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 200px; padding: 6px; border-radius: 22px; display: flex; flex-direction: column; transform-origin: 20px -20px; animation: glass-grow 340ms cubic-bezier(0.34, 1.3, 0.64, 1) both; }
+.glass-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 200px; padding: 6px; border-radius: 22px; display: flex; flex-direction: column; transform-origin: 20px -20px; animation: glass-grow ${grow.duration}ms ${grow.easing} both; }
 @keyframes glass-grow { from { scale: 0.2 0.12; translate: 0 -14px; border-radius: 20px; } }
 @media (prefers-reduced-motion: reduce) { .glass-menu { animation: none; } }
 .glass-menu[data-align=end] { left: auto; right: 0; transform-origin: calc(100% - 20px) -20px; }

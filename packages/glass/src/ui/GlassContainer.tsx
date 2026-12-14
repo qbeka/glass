@@ -3,9 +3,13 @@ import type { GlassPiece } from '../dom/glass-element';
 import { Glass } from '../react/Glass';
 import { mergeRefs } from '../react/useGlass';
 import { css, cx, ensureUiStyles, InContainer, useGlassDefaults, type GlassUiProps } from './base';
+import { springEasing } from '../dom/motion';
+const swell = springEasing(0.32, 0.7);
+const slide = springEasing(0.42, 0.78);
+
 
 css(`.glass-container { position: relative; display: inline-flex; align-items: center; gap: 8px; }
-.glass-container [data-glass-item] { transition: scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1), translate 420ms cubic-bezier(0.34, 1.3, 0.64, 1); }
+.glass-container [data-glass-item] { transition: scale ${swell.duration}ms ${swell.easing}, translate ${slide.duration}ms ${slide.easing}; }
 .glass-container [data-glass-item]:active { scale: 1.12; }
 @media (prefers-reduced-motion: reduce) { .glass-container [data-glass-item] { transition: none; } }`);
 

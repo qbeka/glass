@@ -2,6 +2,9 @@ import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Glass } from '../react/Glass';
 import { css, ensureUiStyles, overlaySurface, useGlassDefaults, type GlassUiProps } from './base';
+import { springEasing } from '../dom/motion';
+const rise = springEasing(0.42, 0.8);
+
 
 export interface ToastProps extends GlassUiProps {
   open: boolean;
@@ -13,7 +16,7 @@ export interface ToastProps extends GlassUiProps {
   action?: ReactNode;
 }
 
-css(`.glass-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1000; translate: -50% 0; display: flex; align-items: center; gap: 14px; min-height: 48px; max-width: calc(100vw - 32px); padding: 0 8px 0 18px; border-radius: 24px; font-size: 14px; font-weight: 500; animation: glass-toast-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+css(`.glass-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1000; translate: -50% 0; display: flex; align-items: center; gap: 14px; min-height: 48px; max-width: calc(100vw - 32px); padding: 0 8px 0 18px; border-radius: 24px; font-size: 14px; font-weight: 500; animation: glass-toast-in ${rise.duration}ms ${rise.easing} both; }
 .glass-toast:not(:has(> .glass-toast-action)) { padding-right: 18px; }
 .glass-toast-action { display: flex; }
 @keyframes glass-toast-in { from { translate: -50% calc(100% + 24px); } }`);
