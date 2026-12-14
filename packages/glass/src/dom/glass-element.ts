@@ -1,10 +1,11 @@
-import { materials, resolveParams, type GlassParams, type MaterialName } from '../materials';
+import { materials, resolveParams, type GlassParams, type MaterialName, type ResolvedParams } from '../materials';
 import { bezelFor, sharedRenderer, hasWebGL2, type GlassLayer } from '../gl/renderer';
 import { shapeOutline } from '../core/dispmap';
 import { generateShard } from '../core/shard';
 import { sdShape, smin as sminD, viewBoxOf, type ShapeSpec } from '../core/sdf';
 import { pickRenderer, type RendererKind } from './support';
 import { Elastic, prefersReducedMotion } from './motion';
+import { pngUrl } from './encode';
 
 export type ShapeOption = 'rect' | 'pill' | 'circle' | 'shard' | ShapeSpec;
 export type GlassSource = HTMLImageElement | HTMLCanvasElement | HTMLVideoElement;
@@ -111,7 +112,7 @@ function ensureSvgHost(): SVGSVGElement {
 
 function onPointer(e: PointerEvent) {
   pointer = [e.clientX, e.clientY];
-  for (const g of live) if (g.opts.followPointer !== false) g.lightDirty = true;
+  for (const g of live) if (g.opts.followPointer !== false) g.pointerDirty = true;
   schedule();
 }
 function onScroll() {
@@ -134,12 +135,61 @@ function schedule() {
   rafId = requestAnimationFrame(tick);
 }
 
+/** Milliseconds per frame the pointer-following light may spend before the rest wait a frame. */
+const LIGHT_BUDGET = 4;
+/** Milliseconds per frame for baking refraction maps. */
+const MAPS_BUDGET = 8;
+
+/** Baked refraction maps by everything that shapes them, so equal glass and a material switched back reuse them. */
+const mapCache = new Map<string, [string, string]>();
+const maskCache = new Map<string, string>();
+function remember<T>(m: Map<string, T>, k: string, v: T) {
+  // Evicted blob urls stay valid, since a filter or its fading copy may still point at one
+  if (m.size > 120) m.delete(m.keys().next().value!);
+  m.set(k, v);
+}
+
+
 function tick(t: number) {
   rafId = 0;
+  const start = performance.now();
   const dt = lastT ? (t - lastT) / 1000 : 1 / 60;
   lastT = t;
   let again = false;
   for (const g of live) again = g.frame(dt) || again;
+  // Refraction maps (on mount, resize or a material change) also go nearest first within a
+  // budget; glass in view comes before glass off screen, and the first always bakes
+  const maps = [...live].filter((g) => g.wantsMaps());
+  if (maps.length) {
+    maps.sort((a, b) => Number(b.onScreen()) - Number(a.onScreen()));
+    let baked = 0;
+    for (const g of maps) {
+      if (baked && performance.now() - start > MAPS_BUDGET) {
+        again = true;
+        break;
+      }
+      g.bakeNow();
+      baked++;
+    }
+  }
+  // Light that follows the pointer is redrawn nearest first within a budget, so a page of glass
+  // never holds up a frame; reads happen together here, after every write above
+  const pending: [GlassInstance, DOMRect, number][] = [];
+  for (const g of live) {
+    if (!g.wantsLight()) continue;
+    const r = g.el.getBoundingClientRect();
+    const d = pointer ? Math.hypot(pointer[0] - (r.left + r.width / 2), pointer[1] - (r.top + r.height / 2)) : 0;
+    pending.push([g, r, d]);
+  }
+  pending.sort((a, b) => a[2] - b[2]);
+  let drawn = 0;
+  for (const [g, r] of pending) {
+    if (drawn && performance.now() - start > LIGHT_BUDGET) {
+      again = true;
+      break;
+    }
+    if (g.paintLight(r)) drawn++;
+  }
   if (again) schedule();
   else lastT = 0;
 }
@@ -245,7 +295,13 @@ class GlassInstance implements GlassHandle {
   private margin = 48;
   private mapsDirty = true;
   lightDirty = true;
+  /** The pointer moved; the light is redrawn only if its direction changed enough to see. */
+  pointerDirty = false;
+  private lastDir: [number, number] | null = null;
+  private visible = true;
+  private io: IntersectionObserver | null = null;
   private compositeDirty = true;
+  private mapGen = 0;
   private tone = 0;
   private elastic: Elastic;
   private drag: { id: number; sx: number; sy: number; ox: number; oy: number; lx: number; ly: number; lt: number } | null = null;
@@ -291,6 +347,14 @@ class GlassInstance implements GlassHandle {
 
     this.ro = new ResizeObserver(() => this.measure());
     this.ro.observe(el);
+    // Off-screen glass skips its light until it scrolls back into view
+    if (typeof IntersectionObserver !== 'undefined') {
+      this.io = new IntersectionObserver((es) => {
+        this.visible = es[es.length - 1].isIntersecting;
+        if (this.visible) schedule();
+      }, { rootMargin: '120px' });
+      this.io.observe(el);
+    }
     this.measure();
     this.bindPointer();
     if (live.size === 0) {
@@ -357,8 +421,8 @@ class GlassInstance implements GlassHandle {
     return { kind: 'rect', radius: r, smooth: 2.6 };
   }
 
-  private layer(cx: number, cy: number): GlassLayer {
-    const pointerDir = this.lightDir();
+  private layer(cx: number, cy: number, dir?: [number, number] | null): GlassLayer {
+    const pointerDir = dir === undefined ? this.lightDir() : dir;
     return {
       material: this.material,
       params: this.opts,
@@ -370,9 +434,9 @@ class GlassInstance implements GlassHandle {
     };
   }
 
-  private lightDir(): [number, number] | null {
+  private lightDir(rect?: DOMRect): [number, number] | null {
     if (this.opts.followPointer === false || !pointer) return null;
-    const r = this.el.getBoundingClientRect();
+    const r = rect ?? this.el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     const P = resolveParams(this.material, this.opts);
@@ -574,14 +638,46 @@ class GlassInstance implements GlassHandle {
     const dispScale = Math.ceil(est * 2);
     const W = this.w + 2 * BM;
     const H = this.h + 2 * BM;
-    R.bake(this.layer(this.w / 2, this.h / 2), { width: W, height: H, origin: [-BM, -BM], scale: 1, mode: 'displacement', dispScale, tone: this.tone });
-    const url = (R.canvas as HTMLCanvasElement).toDataURL('image/png');
-    let bezelUrl = url;
     const hasZoom = P.zoom > 0;
-    if (hasZoom && P.dispersion > 0) {
-      R.bake(this.layer(this.w / 2, this.h / 2), { width: W, height: H, origin: [-BM, -BM], scale: 1, mode: 'displacement', dispScale, tone: this.tone, bezelOnly: true });
-      bezelUrl = (R.canvas as HTMLCanvasElement).toDataURL('image/png');
+    const layer = this.layer(this.w / 2, this.h / 2, null);
+    const key = JSON.stringify([this.material, P, layer.shapes, layer.merge, W, H, BM, dispScale]);
+    const maskKey = this.piecesUrl ? '' : JSON.stringify([spec, this.w, this.h, BM]);
+    const cached = mapCache.get(key);
+    const mask = maskKey ? maskCache.get(maskKey) : this.piecesUrl;
+    if (cached && mask) return this.applyFilter(cached[0], cached[1], mask, P, hasZoom, dispScale, W, H);
+    // Encoding the maps to PNG is the slow part, so it runs off the main thread as blobs and the
+    // filter is swapped in when they are ready; the old one stays on screen until then
+    const gen = ++this.mapGen;
+    const snap = (): HTMLCanvasElement => {
+      const [sx, sy, sw, sh] = R.lastBake;
+      const c = document.createElement('canvas');
+      c.width = sw;
+      c.height = sh;
+      c.getContext('2d')!.drawImage(R.canvas as HTMLCanvasElement, sx, sy, sw, sh, 0, 0, sw, sh);
+      return c;
+    };
+    const jobs: Promise<string>[] = [];
+    if (cached) jobs.push(Promise.resolve(cached[0]), Promise.resolve(cached[1]));
+    else {
+      R.bake(layer, { width: W, height: H, origin: [-BM, -BM], scale: 1, mode: 'displacement', dispScale, tone: this.tone });
+      const main = pngUrl(snap());
+      jobs.push(main);
+      if (hasZoom && P.dispersion > 0) {
+        R.bake(layer, { width: W, height: H, origin: [-BM, -BM], scale: 1, mode: 'displacement', dispScale, tone: this.tone, bezelOnly: true });
+        jobs.push(pngUrl(snap()));
+      } else jobs.push(main);
     }
+    jobs.push(mask ? Promise.resolve(mask) : pngUrl(this.shapeMask(spec, W, H, BM)));
+    Promise.all(jobs).then(([u, bu, m]) => {
+      if (!cached) remember(mapCache, key, [u, bu]);
+      if (maskKey && !maskCache.has(maskKey)) remember(maskCache, maskKey, m);
+      if (gen === this.mapGen && this.el.isConnected && this.backdrop) this.applyFilter(u, bu, m, P, hasZoom, dispScale, W, H);
+    }).catch(() => {});
+  }
+
+  private applyFilter(url: string, bezelUrl: string, maskUrl: string, P: ResolvedParams, hasZoom: boolean, dispScale: number, W: number, H: number) {
+    if (!this.backdrop) return;
+    const def = materials[this.material];
     const k = P.dispersion * (this.material === 'prism' ? 0.45 : 0.22);
     const mask = this.material === 'rain' || this.material === 'ice';
     const sharp = this.material === 'rain' ? 0.6 : P.frost;
@@ -616,8 +712,9 @@ class GlassInstance implements GlassHandle {
            <feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1" result="refr"/>`
         : disp('blur', dispScale, 'refr');
     const bright = def.look.brightness;
-    const maskUrl = this.piecesUrl || this.shapeMask(spec, W, H, BM);
-    const html = `<filter id="${this.filterId}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    // A new id per build makes Chromium pick up the new contents without forcing a layout
+    const id = `${this.filterId}-${this.mapGen}`;
+    const html = `<filter id="${id}" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
       <feImage href="${url}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>
       ${hasZoom ? `<feImage href="${bezelUrl}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="bmap"/>` : ''}
       ${blurIn}
@@ -633,14 +730,11 @@ class GlassInstance implements GlassHandle {
     tmp.innerHTML = html;
     this.filter = tmp.firstElementChild as SVGFilterElement;
     host.appendChild(this.filter);
-    // Re-assigning forces Chromium to pick up the new filter contents
-    this.backdrop.style.backdropFilter = 'none';
-    void this.backdrop.offsetWidth;
-    this.backdrop.style.backdropFilter = `url(#${this.filterId})`;
+    this.backdrop.style.backdropFilter = `url(#${id})`;
   }
 
   /** Antialiased shape coverage (2x) as a PNG, used to clip inside the svg filter. */
-  private shapeMask(spec: ShapeSpec, W: number, H: number, BM: number): string {
+  private shapeMask(spec: ShapeSpec, W: number, H: number, BM: number): HTMLCanvasElement {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(W * 2));
     c.height = Math.max(1, Math.round(H * 2));
@@ -654,10 +748,37 @@ class GlassInstance implements GlassHandle {
       g.scale(2, 2);
       g.fill(new Path2D(shapeOutline(this.w, this.h, spec, Math.max(64, Math.min(360, Math.round((this.w + this.h) / 3))), BM, BM)));
     }
-    return c.toDataURL('image/png');
+    return c;
   }
 
-  private drawLight() {
+  wantsMaps(): boolean {
+    return this.mapsDirty && this.renderer !== 'webgl' && this.el.isConnected;
+  }
+  onScreen(): boolean {
+    return this.visible;
+  }
+  bakeNow() {
+    this.mapsDirty = false;
+    this.bakeMaps();
+  }
+
+  wantsLight(): boolean {
+    return this.renderer !== 'webgl' && this.visible && (this.lightDirty || this.pointerDirty) && this.el.isConnected;
+  }
+
+  /** Redraws the light if it changed; returns whether it drew. */
+  paintLight(rect: DOMRect): boolean {
+    const dir = this.lightDir(rect);
+    const moved = !this.lastDir || !dir || Math.abs(dir[0] - this.lastDir[0]) + Math.abs(dir[1] - this.lastDir[1]) > 0.012;
+    this.pointerDirty = false;
+    if (!this.lightDirty && !moved) return false;
+    this.lightDirty = false;
+    this.lastDir = dir;
+    this.drawLight(dir);
+    return true;
+  }
+
+  private drawLight(dir: [number, number] | null) {
     const R = sharedRenderer();
     if (!R || this.w < 2) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -666,9 +787,10 @@ class GlassInstance implements GlassHandle {
     const ch = Math.round((this.h + 2 * M) * dpr);
     if (this.canvas.width !== cw) this.canvas.width = cw;
     if (this.canvas.height !== ch) this.canvas.height = ch;
-    R.bake(this.layer(this.w / 2, this.h / 2), { width: this.w + 2 * M, height: this.h + 2 * M, origin: [-M, -M], scale: dpr, mode: 'light', tone: this.tone });
+    R.bake(this.layer(this.w / 2, this.h / 2, dir), { width: this.w + 2 * M, height: this.h + 2 * M, origin: [-M, -M], scale: dpr, mode: 'light', tone: this.tone });
+    const [sx, sy, sw, sh] = R.lastBake;
     this.ctx.clearRect(0, 0, cw, ch);
-    this.ctx.drawImage(R.canvas as HTMLCanvasElement, 0, 0);
+    this.ctx.drawImage(R.canvas as HTMLCanvasElement, sx, sy, sw, sh, 0, 0, sw, sh);
   }
 
   private drawComposite() {
@@ -728,10 +850,6 @@ class GlassInstance implements GlassHandle {
       }
       this.paintScrim();
     }
-    if (this.mapsDirty && this.renderer !== 'webgl') {
-      this.mapsDirty = false;
-      this.bakeMaps();
-    }
     const animating = this.elastic.step(dt);
     if (animating || this.drag) {
       // Compose with the element's own transform (e.g. a rotation) instead of replacing it
@@ -741,15 +859,13 @@ class GlassInstance implements GlassHandle {
     }
     if (this.renderer === 'webgl') {
       const isVideo = this.opts.source instanceof HTMLVideoElement;
-      if (this.compositeDirty || this.lightDirty || isVideo) {
+      if (this.compositeDirty || this.lightDirty || this.pointerDirty || isVideo) {
         this.compositeDirty = false;
         this.lightDirty = false;
+        this.pointerDirty = false;
         this.drawComposite();
       }
       if (isVideo) busy = true;
-    } else if (this.lightDirty) {
-      this.lightDirty = false;
-      this.drawLight();
     }
     return busy;
   }
@@ -830,7 +946,8 @@ class GlassInstance implements GlassHandle {
 
   /** Leaves a copy of the current look on top and fades it out, so a material change dissolves. */
   private ghost() {
-    if (prefersReducedMotion() || !this.el.isConnected) return;
+    // Off-screen glass swaps at once: nobody sees it, and each copy is another live backdrop
+    if (prefersReducedMotion() || !this.el.isConnected || !this.visible) return;
     const old = this.layerBox.cloneNode(true) as HTMLElement;
     // Canvases clone blank, so copy their pixels
     const from = this.layerBox.querySelectorAll('canvas');
@@ -870,6 +987,7 @@ class GlassInstance implements GlassHandle {
   destroy() {
     live.delete(this);
     this.ro.disconnect();
+    this.io?.disconnect();
     this.cleanup.forEach((f) => f());
     this.layerBox.remove();
     this.filter?.remove();
