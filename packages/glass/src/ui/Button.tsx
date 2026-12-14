@@ -1,4 +1,5 @@
-import React, { forwardRef, useContext, type ButtonHTMLAttributes } from 'react';
+import React, { forwardRef, useContext, useRef, type ButtonHTMLAttributes } from 'react';
+import { useSpring } from './spring';
 import { Glass } from '../react/Glass';
 import { css, cx, ensureUiStyles, sysClass, InContainer, useGlassDefaults, type GlassUiProps } from './base';
 
@@ -38,8 +39,7 @@ css(`.glass-button { height: 44px; padding: 0 18px; border-radius: 22px; font-si
 @media (hover: hover) { .glass-button.glass-sys:hover { --glass-veil: rgba(255, 255, 255, 0.62); } .glass-button.glass-sys[data-glass-tone=dark]:hover { --glass-veil: rgba(255, 255, 255, 0.12); } .glass-button[data-kind=primary][data-glass-tone]:hover { --glass-veil: color-mix(in srgb, var(--glass-accent, #0a84ff) 92%, #fff); } }
 .glass-button::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--glass-px, 50%) var(--glass-py, 50%), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 70%); opacity: 0; transition: opacity 260ms; }
 .glass-button:active::after { opacity: 1; transition-duration: 80ms; }
-.glass-button[data-glass-tone=dark]:active::after { background: radial-gradient(circle at var(--glass-px, 50%) var(--glass-py, 50%), rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%); }
-.glass-button { translate: var(--glass-tx, 0) var(--glass-ty, 0); transition: translate 380ms cubic-bezier(0.34, 1.56, 0.64, 1); }`);
+.glass-button[data-glass-tone=dark]:active::after { background: radial-gradient(circle at var(--glass-px, 50%) var(--glass-py, 50%), rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%); }`);
 
 const kinds: Record<ButtonKind, Record<string, unknown>> = {
   // Prominent glass: tinted with the accent. Pairs, so beach (which pools a two-colour tint) goes even
@@ -57,35 +57,43 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // System controls bend in a thin band at the edge and blur lightly; the rest is the veil
   const h = size === 'sm' ? 34 : size === 'lg' ? 50 : 44;
   const opts = useGlassDefaults({ interactive: true, frost: 6, depth: Math.round(h * 0.24), zoom: 0, dispersion: 0.2, rim: 0.7, saturation: 1.6, shadow: 0.12, ...(shape === 'capsule' ? { shape: 'pill' } : {}), ...kinds[kind] }, { material, glass });
+  // While held the button leans a little toward the finger on springs, and lets go with a bounce
+  const target = useRef<HTMLButtonElement | null>(null);
+  const lean = () => {
+    if (target.current) target.current.style.translate = `${tx.value.toFixed(2)}px ${ty.value.toFixed(2)}px`;
+  };
+  const tx = useSpring(0, 0.3, 0.7, lean);
+  const ty = useSpring(0, 0.3, 0.7, lean);
+  const held = useRef(false);
   // In a GlassContainer the container draws one merged glass, so this is a plain button on it
   if (useContext(InContainer)) return <button ref={ref} className={cx('glass-ui', 'glass-button', className)} data-glass-item="" data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...({ type, ...rest } as object)} />;
   const sys = !!sysClass(opts);
   // Other materials take the accent as a tint
   const look = !sys && kind === 'primary' && !glass?.tint ? { ...opts, tint: ['#0a84ff', '#0077ed'], tintAmount: 0.82 } : opts;
   const track = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!held.current) return;
     const el = e.currentTarget;
+    target.current = el;
     const r = el.getBoundingClientRect();
+    // The glow under the finger only shows while pressed, so hovering writes nothing
     el.style.setProperty('--glass-px', `${e.clientX - r.left}px`);
     el.style.setProperty('--glass-py', `${e.clientY - r.top}px`);
-    // While held, the button leans a little toward the finger
-    if (el.matches(':active')) {
-      const dx = e.clientX - (r.left + r.width / 2);
-      const dy = e.clientY - (r.top + r.height / 2);
-      const k = (v: number, m: number) => Math.max(-m, Math.min(m, v * 0.12));
-      el.style.setProperty('--glass-tx', `${k(dx, 6)}px`);
-      el.style.setProperty('--glass-ty', `${k(dy, 4)}px`);
-    }
+    const k = (v: number, m: number) => Math.max(-m, Math.min(m, v * 0.12));
+    tx.to(k(e.clientX - (r.left + r.width / 2), 6));
+    ty.to(k(e.clientY - (r.top + r.height / 2), 4));
   };
-  const settle = (e: React.PointerEvent<HTMLButtonElement>) => {
-    e.currentTarget.style.setProperty('--glass-tx', '0px');
-    e.currentTarget.style.setProperty('--glass-ty', '0px');
+  const settle = () => {
+    held.current = false;
+    tx.to(0);
+    ty.to(0);
   };
   const p = rest as Record<string, unknown>;
   const handlers = {
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => (track(e), (p.onPointerDown as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => ((held.current = e.button === 0), track(e), (p.onPointerDown as ((e: unknown) => void) | undefined)?.(e)),
     onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => (track(e), (p.onPointerMove as ((e: unknown) => void) | undefined)?.(e)),
-    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => (settle(e), (p.onPointerUp as ((e: unknown) => void) | undefined)?.(e)),
-    onPointerLeave: (e: React.PointerEvent<HTMLButtonElement>) => (settle(e), (p.onPointerLeave as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => (settle(), (p.onPointerUp as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerCancel: (e: React.PointerEvent<HTMLButtonElement>) => (settle(), (p.onPointerCancel as ((e: unknown) => void) | undefined)?.(e)),
+    onPointerLeave: (e: React.PointerEvent<HTMLButtonElement>) => (settle(), (p.onPointerLeave as ((e: unknown) => void) | undefined)?.(e)),
   };
   return <Glass as="button" ref={ref as never} className={cx('glass-ui', 'glass-button', sys && 'glass-sys', className)} data-kind={kind} data-size={size} data-shape={shape} data-icon={icon || undefined} {...(look as object)} {...({ type, ...rest, ...handlers } as object)} />;
 });
